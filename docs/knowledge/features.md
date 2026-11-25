@@ -1,11 +1,11 @@
 # 機能実装（API・シェア・共有）
 
-現行のローカル起動は `npm run dev:ui` / `npm run dev`。共有スライドの配信は `infra/` の Web スタック。下記の Amplify Gen2 カスタムリソース追加は旧手順で、自己ホストは [`legacy/amplify`](https://github.com/minorun365/marp-agent/tree/legacy/amplify)。
+現行のローカル起動は `npm run dev:ui` / `npm run dev` で行う。共有スライドは `infra/` の Web スタックから配信する。下記の Amplify Gen2 カスタムリソース追加は旧手順で、自己ホスト版は [`legacy/amplify`](https://github.com/minorun365/marp-agent/tree/legacy/amplify) にある。
 
 ## API接続実装
 
 ### 概要
-フロントエンド（React）からAgentCoreエンドポイントを呼び出す。
+React のフロントエンドから AgentCore のエンドポイントを呼び出す。
 
 ### AgentCore呼び出しAPI仕様
 
@@ -15,7 +15,7 @@
 POST https://bedrock-agentcore.{region}.amazonaws.com/runtimes/{URLエンコードされたARN}/invocations?qualifier={endpointName}
 ```
 
-**注意**: ARNは `encodeURIComponent()` で完全にURLエンコードする必要がある。
+ARN は必ず `encodeURIComponent()` で完全に URL エンコードする必要がある。
 
 ```typescript
 // 正しい例
@@ -50,22 +50,23 @@ Accept: text/event-stream
 }
 ```
 
-`model_type`の有効値は`grok`（デフォルト）だけ。無効な値と、設定だけ残している`kimi` / `sonnet` / `glm` / `sol`は`grok`へフォールバックする。
+`model_type` に指定できる有効な値はデフォルトの `grok` のみで、無効な値や設定だけ残している `kimi` / `sonnet` / `glm` / `sol` を指定すると `grok` へフォールバックする。
 
 #### 認証問題の解決
 
-**現象**: Cognito認証で `Claim 'client_id' value mismatch with configuration.` エラーが発生
+Cognito 認証時に `Claim 'client_id' value mismatch with configuration.` エラーが発生する。
 
-**根本原因**: IDトークンとアクセストークンのクレーム構造の違い
+根本原因は、IDトークンとアクセストークンにおけるクレーム構造の違いにある。
 
 | トークン種別 | クライアントIDの格納先 |
 |-------------|---------------------|
 | IDトークン | `aud` クレーム |
 | アクセストークン | `client_id` クレーム |
 
-AgentCore RuntimeのJWT認証（`usingJWT`の`allowedClients`）は **`client_id`クレーム** を検証するため、**アクセストークン** を使用する必要がある。
+AgentCore Runtime の JWT 認証（`usingJWT` の `allowedClients`）は `client_id` クレームを検証するため、**アクセストークン**を使う必要がある。
 
-**解決策**:
+解決策は次の通り。
+
 ```typescript
 // useAgentCore.ts
 // NG: IDトークン
@@ -75,7 +76,7 @@ const idToken = session.tokens?.idToken?.toString();
 const accessToken = session.tokens?.accessToken?.toString();
 ```
 
-**参考**: AWS公式ドキュメント
+AWS 公式ドキュメントにも次の記述がある。
 > Amazon Cognito renders the same value in the access token `client_id` claim as the ID token `aud` claim.
 
 ---
@@ -84,7 +85,7 @@ const accessToken = session.tokens?.accessToken?.toString();
 
 ### 概要
 
-チャット入力欄の📎ボタンからPDFを添付し、その内容を参考にスライドを生成する機能。
+チャット入力欄の📎ボタンから PDF を添付し、その内容を参考にスライドを生成する。
 
 ### データフロー
 
@@ -108,7 +109,7 @@ const accessToken = session.tokens?.accessToken?.toString();
 
 ### 計画書
 
-詳細な実装計画は `docs/temp/upload.md` を参照。Phase 2（Word、画像、複数ファイル対応）は今後の拡張。
+詳細な実装計画は `docs/temp/upload.md` に記載している。Word や画像、複数ファイルに対応する Phase 2 は今後の拡張予定だ。
 
 ---
 
@@ -116,7 +117,7 @@ const accessToken = session.tokens?.accessToken?.toString();
 
 ### Web Intent URL形式（重要）
 
-ツイートURLを生成する際は、Twitter Web Intent形式を使用する。
+ツイート URL を生成する際は、Twitter Web Intent 形式を使う。
 
 ```python
 # OK: Web Intent形式（textパラメータが確実に反映される）
@@ -126,28 +127,28 @@ url = f"https://twitter.com/intent/tweet?text={encoded_text}"
 url = f"https://x.com/compose/post?text={encoded_text}"
 ```
 
-**原因**: `compose/post` はXのWeb UI直接アクセス用URLで、`text`パラメータが無視されることがある。`intent/tweet` はシェアボタン用に設計された公式の方法で、パラメータが確実に処理される。
+`compose/post` は X の Web UI へ直接アクセスするための URL であり、`text` パラメータが無視されることがある。一方、`intent/tweet` はシェアボタン用に設計された公式の URL 形式で、パラメータが確実に処理される。
 
 ### URLエンコード
 
-日本語やハッシュタグを含むツイート本文は `urllib.parse.quote()` でエンコード：
+日本語やハッシュタグを含むツイート本文は `urllib.parse.quote()` でエンコードする。
 
 ```python
 import urllib.parse
 encoded_text = urllib.parse.quote(tweet_text, safe='')
 ```
 
-**ポイント**: `safe=''` で `#` もエンコードする（URLパラメータ内では必要）
+URL パラメータ内では `#` もエンコードする必要があるため、`safe=''` を指定する。
 
 ---
 
 ## お知らせバナーの追加
 
-チャット画面にシステムからのお知らせを表示する方法。
+チャット画面にシステムからのお知らせを表示するための手順をまとめる。
 
 ### 実装場所
 
-`src/components/Chat/index.tsx` のメッセージ一覧の先頭に追加。
+`src/components/Chat/index.tsx` のメッセージ一覧の先頭に追加する。
 
 ```tsx
 {/* メッセージ一覧 */}
@@ -171,15 +172,15 @@ encoded_text = urllib.parse.quote(tweet_text, safe='')
 
 ### 運用手順
 
-1. `src/components/Chat.tsx` にバナーを追加
-2. コミット & main と必要なKAG社内版へ反映
-3. 不要になったらバナーを削除してpush
+1. `src/components/Chat.tsx` にバナーを追加する
+2. コミットし、main と必要な KAG 社内版へ反映する
+3. 不要になったらバナーを削除して push する
 
 ---
 
 ## ローカル開発（認証スキップ）
 
-フロントエンドのデザイン確認時に認証をスキップしてモックモードで起動できる。
+フロントエンドのデザインを確認するときは、認証をスキップしてモックモードで起動できる。
 
 ### 起動方法
 
@@ -231,13 +232,13 @@ if (useMock) {
 | AWSコンソール | 12時間 |
 | Lambda実行ロール（一時認証情報）| セッション有効期限に依存（1-12時間） |
 
-**ポイント**: Lambda/AgentCoreから署名付きURLを生成する場合でも、SDKを使えば7日間有効にできる。
+Lambda/AgentCore から署名付き URL を生成する場合でも、SDK を使えば 7 日間有効にできる。
 
 参考: [AWS re:Post - S3 Presigned URL Limitations](https://repost.aws/questions/QUxaEYVXbVREamltPSmKRotg/s3-presignedurl-limitations)
 
 ### Amplify Gen2でのカスタムリソース追加（旧）
 
-Amplify Gen2 では `defineStorage` で S3 をネイティブに作成できたが、CloudFront 連携はカスタム CDK の方が柔軟だった。現行の共有配信は `infra/lib/web-stack.ts`。
+Amplify Gen2 では `defineStorage` で S3 をネイティブに作成できたが、CloudFront 連携はカスタム CDK の方が柔軟だった。現行の共有配信は `infra/lib/web-stack.ts` にある。
 
 ```typescript
 // amplify/backend.ts
@@ -263,7 +264,7 @@ backend.addOutput({
 
 ### CloudFront OAC（Origin Access Control）
 
-S3バケットを直接公開せず、CloudFront経由でのみアクセスを許可する設定。
+S3 バケットを直接公開せず、CloudFront 経由でのみアクセスを許可する。
 
 ```typescript
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
@@ -280,7 +281,7 @@ const distribution = new cloudfront.Distribution(this, 'Distribution', {
 
 ### OGP対応（Twitterサムネイル表示）
 
-共有URLをTwitterでシェアした際にサムネイル画像を表示するには、OGPメタタグとサムネイル画像が必要。
+共有 URL を Twitter でシェアした際にサムネイル画像を表示するには、OGP メタタグとサムネイル画像が必要になる。
 
 #### サムネイル生成（Marp CLI）
 
@@ -302,14 +303,14 @@ marp slide.md --image png -o slide.png
 
 ### 独自ドメイン運用メモ
 
-共有URLを独自ドメイン化する場合は、ユーザーに見せるホスト名と実際の配信用 CloudFront ドメインを分けて扱う。
+共有 URL を独自ドメイン化する場合は、ユーザーに見せるホスト名と実際の配信用 CloudFront ドメインを分けて扱う。
 
 | 用途 | 例 | 使いどころ |
 |------|----|------------|
 | 公開URL / OGP 用ドメイン | `slides.example.com` | ユーザーに見せるURL、`og:url`、`og:image` |
 | 配信用 CloudFront ドメイン | `dxxxxxxxxxxxx.cloudfront.net` | Route53 Alias の向き先、CloudFront 実体 |
 
-実装上は `SHARED_SLIDES_PUBLIC_DOMAIN` を優先し、未設定時のみ `distributionDomainName` にフォールバックさせると安全。
+実装上は `SHARED_SLIDES_PUBLIC_DOMAIN` を優先し、未設定のときだけ `distributionDomainName` にフォールバックさせると安全だ。
 
 ### Amplify 環境での切り替え手順
 
@@ -321,14 +322,14 @@ marp slide.md --image png -o slide.png
 6. 移行先環境を再デプロイして独自ドメインを取得する
 7. Route53 の `A` / `AAAA` Alias を移行先の `sharedSlidesDistributionDomain` に切り替える
 8. `customOutputs.sharedSlidesPublicDomain` と CloudFront の Alias / ViewerCertificate を確認する
-9. 既知の共有スライドURLがあれば HTTP 200 を確認する。ルートや存在しないパスは S3/CloudFront の 403 になることがあるため、TLS と CloudFront 到達確認として扱う
+9. 既知の共有スライド URL があれば HTTP 200 を確認する。ルートや存在しないパスは S3/CloudFront の 403 になることがあるため、TLS と CloudFront 到達確認として扱う
 
 ### 重要な制約
 
-- CloudFront の alternate domain name は同時に1つの distribution にしか付けられない
+- CloudFront の alternate domain name は同時に 1 つの distribution にしか付けられない
 - Amplify のブランチ環境変数は branch ごとに独立しており、別 branch に入れた値は自動反映されない
-- 共有URL生成だけ直しても、Route53 が旧 distribution を向いていると実際の公開先は切り替わらない
-- OGP 用の `og:url` と `og:image` も公開ドメインに寄せないと、SNS 上では CloudFront 生URL が残る
+- 共有 URL 生成だけ直しても、Route53 が旧 distribution を向いていると実際の公開先は切り替わらない
+- OGP 用の `og:url` と `og:image` も公開ドメインに寄せないと、SNS 上では CloudFront の生 URL が残る
 
 ### クロスアカウント構成の注意
 

@@ -73,14 +73,14 @@ src/
 
 ### Chatコンポーネントの設計
 
-Chat/index.tsx はUIレンダリングのみの薄いコンポーネント（約40行）。
-ロジックは `useChatMessages` カスタムフックに集約：
+Chat/index.tsx はUIのレンダリングだけを担う約40行の薄いコンポーネントになっている。
+ロジックは `useChatMessages` カスタムフックに集約している。
 
-- **useChatMessages.ts**: メッセージ管理、API呼び出し、ストリーミング処理
-- **types.ts**: `Message`型（`id`フィールド付き）と `createMessage()` ヘルパー
-  - IDはインクリメンタルカウンターで自動採番、React keyに使用
-- **MessageBubble.tsx**: `React.memo`でメモ化し、変更のないメッセージの再レンダリングを防止
-- **ChatInput.tsx**: `MAX_INPUT_LENGTH = 2000` の文字数制限付き（90%超で残り文字数を表示）
+- useChatMessages.ts はメッセージ管理、API呼び出し、ストリーミング処理を行う
+- types.ts は `id` フィールドを持つ `Message` 型と `createMessage()` ヘルパーを定義する
+  - IDはインクリメンタルカウンターで自動採番し、React keyに使う
+- MessageBubble.tsx は `React.memo` でメモ化し、変更のないメッセージの再レンダリングを防ぐ
+- ChatInput.tsx は `MAX_INPUT_LENGTH = 2000` の文字数制限を持ち、90%を超えると残り文字数を表示する
 
 ### 状態管理
 - `markdown`: 生成されたMarpマークダウン
@@ -88,9 +88,9 @@ Chat/index.tsx はUIレンダリングのみの薄いコンポーネント（約
 - `isDownloading`: PDF/PPTX生成中フラグ
 
 ### ダウンロード機能
-プレビュー画面のヘッダーにドロップダウンメニューでダウンロード形式を選択。
-App.tsxの `handleExport(format: 'pdf' | 'pptx' | 'pptx_editable', theme: string)` で全形式を統一処理：
-- バックエンドに `action: 'export_pdf'`、`'export_pptx'`、`'export_pptx_editable'` を送信 → Marp CLI で変換
+プレビュー画面のヘッダーにあるドロップダウンメニューからダウンロード形式を選べる。
+全形式を App.tsx の `handleExport(format: 'pdf' | 'pptx' | 'pptx_editable', theme: string)` でまとめて処理する。
+- バックエンドに `action: 'export_pdf'`、`'export_pptx'`、`'export_pptx_editable'` を送り、Marp CLI で変換する
 
 | 形式 | 説明 | Marp CLIオプション |
 |------|------|-------------------|
@@ -98,7 +98,7 @@ App.tsxの `handleExport(format: 'pdf' | 'pptx' | 'pptx_editable', theme: string
 | PPTX（編集不可） | 画像ベースPPTX（再現度100%） | `--pptx` |
 | PPTX（編集可能） | テキスト編集可能PPTX（崩れあり） | `--pptx --pptx-editable`（LibreOffice依存） |
 
-**iOS Safari対応**: ドロップダウンメニューはCSS `:hover` ではなく `useState` によるクリック/タップベースで実装。iOS Safariでは `:hover` がタップで正しく動作しないため、`onClick` でメニューを開閉し、`touchstart` イベントで外側タップ時に閉じる処理を実装。
+iOS SafariではCSSの `:hover` がタップで正しく動かないため、ドロップダウンメニューは `:hover` ではなく `useState` を使ったクリック・タップ操作で実装している。メニューの開閉は `onClick` で制御し、外側をタップしたときに閉じる処理には `touchstart` イベントを使っている。
 
 ### ストリーミングUI実装パターン
 ```typescript
@@ -112,7 +112,7 @@ setMessages(prev =>
 );
 ```
 
-**注意**: シャローコピー（`[...prev]`）してオブジェクトを直接変更すると、React StrictModeで2回実行され文字がダブる。必ず `map` + スプレッド構文でイミュータブルに更新する。
+配列をシャローコピー（`[...prev]`）してオブジェクトを直接変更すると、React StrictModeで2回実行され文字がダブる。**必ず `map` とスプレッド構文でイミュータブルに更新する**。
 
 ### useMemoの依存配列バグ
 
@@ -144,7 +144,7 @@ const slides = useMemo(() => {
 }, [markdownWithTheme]);  // ✅ selectedTheme変更 → markdownWithTheme変更 → slides再計算
 ```
 
-**症状**: 状態を変えても UI が更新されない場合、`useMemo` の依存配列を疑う。
+状態を変えても UI が更新されない場合は、`useMemo` の依存配列を疑う。
 
 ### useEffectの依存配列による無限ループ
 
@@ -179,16 +179,16 @@ useEffect(() => {
 }, [trigger]);  // ✅ triggerの変化時のみ発火
 ```
 
-**症状**: 特定のアクション後にAPIリクエストが無限に送信される。
+特定のアクション後にAPIリクエストが無限に送信される症状が出る。
 
-**対策**:
+以下のように対策する。
 - useEffect内で `setState` する状態は依存配列に含めない
 - リファクタリング時は元のコードの依存配列を正確に維持する
-- ESLintの警告は必要に応じて `eslint-disable-next-line` で抑制
+- ESLintの警告は必要に応じて `eslint-disable-next-line` で抑制する
 
 ### ステータスメッセージ後のテキスト表示
 
-ツール使用後にLLMが追加のテキスト（エラー報告など）を返す場合、ステータスメッセージの後に新しいメッセージとして追加する処理が必要：
+ツール使用後にLLMがエラー報告などの追加テキストを返す場合、ステータスメッセージの後に新しいメッセージとして追加する処理が必要になる。
 
 ```typescript
 onText: (text) => {
@@ -214,7 +214,7 @@ onText: (text) => {
 
 ### シマーエフェクト（ローディングアニメーション）
 
-「考え中...」などのステータステキストに光が左から右に流れるエフェクトを適用：
+「考え中...」などのステータステキストに、光が左から右へ流れるエフェクトを当てている。
 
 ```css
 /* src/index.css */
@@ -240,14 +240,14 @@ onText: (text) => {
 }
 ```
 
-使用例：
+以下のように使う。
 ```tsx
 <span className="shimmer-text font-medium">{status}</span>
 ```
 
 ### ReactMarkdownでのカーソル表示
 
-ストリーミング中のカーソル（▌）をReactMarkdownの外側に配置すると、`<p>`タグの後に配置されて改行されてしまう。
+ストリーミング中のカーソル（▌）をReactMarkdownの外側に置くと、`<p>`タグの後ろに出て改行されてしまう。
 
 ```tsx
 // NG: カーソルが次の行に折り返される
@@ -262,7 +262,7 @@ onText: (text) => {
 
 ### ReactMarkdownでリンクを新しいタブで開く
 
-マークダウン内のリンクをクリックした時に新しいタブで開くには、`components`プロパティでカスタムリンクレンダラーを設定する。
+マークダウン内のリンクをクリックしたときに新しいタブで開くには、`components`プロパティでカスタムリンクレンダラーを設定する。
 
 ```tsx
 <ReactMarkdown
@@ -278,37 +278,37 @@ onText: (text) => {
 </ReactMarkdown>
 ```
 
-**用途**: Xシェア機能のツイートリンクなど、外部サイトへのリンクを新しいタブで開く場合に使用。
+Xシェア機能のツイートリンクなど、外部サイトへのリンクを新しいタブで開きたいときに使う。
 
 ### TypeScript型インポートエラー（Vite + esbuild）
 
-**症状**:
+次のようなエラーが出ることがある。
 ```
 Uncaught SyntaxError: The requested module '/src/hooks/useAgentCore.ts'
 does not provide an export named 'ModelType'
 ```
 
-**原因**: Vite + esbuild + TypeScriptの型エクスポートの相性問題
-- `export type ModelType = ...` は型のみのエクスポートで、コンパイル後のJSには残らない
-- esbuildは型のみのエクスポートを適切に処理しないことがある
-- `isolatedModules`モード（Viteのデフォルト）で問題が起きやすい
+原因はVite・esbuild・TypeScriptの型エクスポートの相性にある。
+- `export type ModelType = ...` は型だけのエクスポートなので、コンパイル後のJSには残らない
+- esbuildはこうした型エクスポートを適切に処理しないことがある
+- Viteのデフォルトである `isolatedModules` モードで問題が起きやすい
 
-**解決策**:
+以下のどちらかで解決できる。
 
-1. **型をローカルで定義**（シンプル、2-3箇所でしか使わない場合に推奨）
+1. 型をローカルで定義する。シンプルなので、2-3箇所でしか使わない場合はこの方法を推奨する。
    ```typescript
    // types.ts 内で直接定義
    type ModelType = 'sonnet' | 'sonnet5' | 'kimi' | 'glm' | 'opus' | 'sol' | 'grok';  // MODEL_OPTIONS で実際に有効な選択肢を管理
    ```
 
-2. **`import type` を使う**（多くのファイルで使う場合）
+2. `import type` を使う。多くのファイルで使う場合はこの方法をとる。
    ```typescript
    import type { ModelType } from './types';
    ```
 
-**判断基準**:
-- 2-3箇所でしか使わない → ローカル定義
-- 多くのファイルで使う、頻繁に変更される → `import type` で一元管理
+以下のように使い分ける。
+- 2-3箇所でしか使わない場合はローカル定義にする
+- 多くのファイルで使う場合や頻繁に変更される場合は `import type` で一元管理する
 
 ### タブ切り替え時の状態保持
 ```tsx
@@ -334,15 +334,15 @@ does not provide an export named 'ModelType'
 </button>
 ```
 
-**ポイント**:
-- `whitespace-nowrap` → テキストの折り返しを防止
-- `px-4 sm:px-6` → スマホではパディングを小さく
+以下のクラスで調整する。
+- `whitespace-nowrap` でテキストの折り返しを防ぐ
+- `px-4 sm:px-6` でスマホ表示のパディングを小さくする
 
-**注意**: `shrink-0`を使うとボタンが縮まなくなり、画面からはみ出す可能性があるので使用しない。
+`shrink-0` を使うとボタンが縮まなくなり、画面からはみ出す可能性があるため使わない。
 
 ### useStreamingText の isStreaming チェック競合
 
-`streamText` 関数でエラーメッセージをストリーミング表示する際、`isStreaming` をチェックしていると、`invokeAgent` 後の同期的な `setMessages` で `isStreaming: false` に設定されてしまい、ストリーミングが止まる。
+`streamText` 関数でエラーメッセージをストリーミング表示するとき、`isStreaming` をチェックしていると、`invokeAgent` 後の同期的な `setMessages` で `isStreaming: false` に設定されてしまい、ストリーミングが止まる。
 
 ```typescript
 // NG: isStreamingチェックがあると、外部で先にfalseにされた場合に追加されなくなる
@@ -364,9 +364,9 @@ setMessages(prev =>
 );
 ```
 
-**症状**: エラー発生時にDevToolsコンソールにはエラーが表示されるが、画面には何も表示されない。
+エラー発生時にDevToolsコンソールにはエラーが表示されるのに、画面には何も表示されない症状が起きる。
 
-**原因**: `onError` コールバック内の `streamText()` は非同期で実行されるが、`invokeAgent` 後の処理が先に実行されて `isStreaming: false` に設定される。
+`onError` コールバック内の `streamText()` は非同期で実行される一方、`invokeAgent` 後の処理が先に実行されて `isStreaming: false` に設定されるのが原因になっている。
 
 ### TIPSローテーション（シャッフルキュー方式）
 
@@ -399,7 +399,7 @@ const startTipRotation = useCallback((setMessages) => {
 
 ### onTextコールバックでの全ステータス完了（重要）
 
-テキスト受信（`onText`）はツール完了のシグナルとして機能する。Strands SDKではツール実行完了後にLLMが次のテキストを生成するため、`onText`が呼ばれた時点で全ての進行中ステータス（Web検索・スライド生成）を完了にする：
+テキスト受信（`onText`）はツール完了の目印になる。Strands SDKではツール実行が終わった後にLLMが次のテキストを生成するため、`onText` が呼ばれた時点でWeb検索やスライド生成といった進行中のステータスをすべて完了にする。
 
 ```typescript
 onText: (text) => {
@@ -420,11 +420,11 @@ onText: (text) => {
 },
 ```
 
-**なぜ `onMarkdown` だけでは不十分か**: `onMarkdown` は `result` イベント（エージェント全体の完了時）で送信されるため、ツール完了後にLLMがテキストを生成している間はまだ呼ばれない。`onText` で先にスピナーを止めることで、ユーザーにテキストが表示されるタイミングでスピナーが停止する。
+`onMarkdown` はエージェント全体の完了時に送られる `result` イベントで送信されるため、ツール完了後にLLMがテキストを生成している間はまだ呼ばれない。`onMarkdown` だけに頼らず `onText` で先にスピナーを止めておけば、ユーザーにテキストが表示されるタイミングでスピナーも止まる。
 
 ### finallyブロックのスライドステータス安全弁
 
-`handleSubmit` の `finally` ブロックで、ストリーム切断やバックエンドエラー等で `onMarkdown` が呼ばれなかった場合の安全弁として、スライド生成ステータスを強制完了する：
+ストリーム切断やバックエンドエラーなどで `onMarkdown` が呼ばれなかった場合に備え、`handleSubmit` の `finally` ブロックでスライド生成ステータスを強制的に完了させる。
 
 ```typescript
 finally {
@@ -445,7 +445,7 @@ finally {
 
 ### ファイルアップロードUI（ChatInput）
 
-参考資料（PDF）を添付するための📎ボタンとファイルチップを実装。
+参考資料のPDFを添付するための📎ボタンとファイルチップを実装している。
 
 #### 型定義（types.ts）
 
@@ -471,10 +471,10 @@ export const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 └──────────────────────────────────────────┘
 ```
 
-- 📎ボタンは入力欄の右端にさりげなく配置（`text-gray-300`、ホバーで `text-gray-500`）
-- ファイル選択中は📎アイコンがアクセントカラー（`text-[#5ba4d9]`）に変化
-- ファイルチップは入力欄の上に表示（📄絵文字 + ファイル名 + サイズ + ✕ボタン）
-- テキストなし + ファイルありでも送信可能（デフォルトプロンプト使用）
+- 📎ボタンは入力欄の右端にさりげなく配置し、通常時は `text-gray-300`、ホバー時は `text-gray-500` にする
+- ファイル選択中は📎アイコンをアクセントカラーの `text-[#5ba4d9]` に変える
+- ファイルチップは入力欄の上に表示し、📄絵文字・ファイル名・サイズ・✕ボタンを並べる
+- テキストが空でもファイルが選択されていればデフォルトプロンプトで送信できる
 
 #### バリデーション（フロントエンド側）
 
@@ -485,7 +485,7 @@ export const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 #### Base64変換（useChatMessages.ts）
 
-`FileReader.readAsDataURL` で変換後、data URLプレフィックスを除去：
+`FileReader.readAsDataURL` で変換した後、data URLプレフィックスを取り除く。
 
 ```typescript
 function fileToBase64(file: File): Promise<string> {
@@ -510,4 +510,4 @@ const SSE_ONGOING_IDLE_TIMEOUT_MS = 60_000;  // イベント間: 60秒
 
 `sseParser.ts` の `readSSEStream` が `Promise.race` でタイムアウトを検知し、`SSEIdleTimeoutError` をスローする。`useChatMessages.ts` の `catch` ブロックでこのエラーを判定し、`MESSAGES.ERROR_MODEL_THROTTLED`（「モデルが高負荷のようです…」）を表示する。
 
-**経緯**: 初回実装（初回10秒/イベント間60秒）→ System Prompt圧縮で誤検知が発生し一度削除 → タイムアウト値を調整（初回30秒/イベント間60秒）して再実装。
+当初は初回10秒・イベント間60秒で実装したが、System Prompt圧縮で誤検知が起きたため一度削除した。その後、初回30秒・イベント間60秒へ調整して再実装している。

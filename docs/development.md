@@ -21,7 +21,7 @@ npm run dev
 npm run dev:full
 ```
 
-Git への push では本番 AWS は変わりません。本番反映は CDKD を明示実行します。Amplify Gen2 の手順は `legacy/amplify` ブランチを参照してください。
+Git への push だけでは本番 AWS は変わりません。本番へ反映するには CDKD を明示的に実行します。Amplify Gen2 の手順は `legacy/amplify` ブランチを参照してください。
 
 ---
 
@@ -34,15 +34,13 @@ Git への push では本番 AWS は変わりません。本番反映は CDKD �
 | 普段の機能開発 | `npm run dev` | Cognito、Bedrock、Secrets Manager |
 | 配信経路まで | `npm run dev:full` | 本番相当の Cognito と CDKD 状態 |
 
-- `npm run dev` は Vite（http://localhost:5173）と AgentCore ローカルを起動する
-- `npm run dev:full` は CloudFront 相当経路（http://localhost:8080）まで含める
-- AWS を使う入口では `AWS_PROFILE` を付けるか、デフォルトの認証情報チェーンを使う
+- `npm run dev` は Vite（http://localhost:5173）と AgentCore ローカルを起動します
+- `npm run dev:full` は CloudFront 相当の経路（http://localhost:8080）まで含めます
+- AWS を使うコマンドでは `AWS_PROFILE` を指定するか、デフォルトの認証情報チェーンを使います
 
 ### 認証つきで起動するときの接続設定
 
-`npm run dev` / `npm run dev:full` はログインを通すので、リポジトリ直下に
-`runtime-config.local.json` が要る。**本番の `/runtime-config.json` と同じ形**にしてあるので、
-ローカルと本番でブラウザから見た経路が変わらない。Git 管理外なので端末ごとに置く。
+`npm run dev` と `npm run dev:full` はログイン処理を通るため、リポジトリ直下に `runtime-config.local.json` が必要です。本番の `/runtime-config.json` と同じ形式にしているため、ローカルと本番でブラウザから見た経路は変わりません。Git 管理外なので、端末ごとに配置します。
 
 ```json
 {
@@ -61,25 +59,19 @@ Git への push では本番 AWS は変わりません。本番反映は CDKD �
 }
 ```
 
-**いちばん確実なのは、本番が返しているものをそのまま持ってくること。**
-`environment` だけ `local` に書き換えて、取り違えを防ぐ。
+いちばん確実なのは、本番が返している内容をそのまま取得する方法です。取り違えを防ぐため、`environment` だけ `local` に書き換えます。
 
 ```bash
 curl -sS https://pawapo.minoruonda.com/runtime-config.json > runtime-config.local.json
 ```
 
-`cognitoDomain` を入れるとローカルでも Google ログインが使える
-（Cognito のアプリクライアントに `http://localhost:5173/` が登録済み）。
-外すと Google のボタンが出なくなり、メールとパスワードだけになる。
+`cognitoDomain` を設定すると、ローカルでも Google ログインが使えます。Cognito のアプリクライアントには `http://localhost:5173/` が登録済みです。この項目を外すと Google のボタンが表示されなくなり、メールとパスワードだけになります。
 
-ファイルが無い、または `auth.userPoolId` と `agent.runtimeArn` が欠けていると、
-Vite が `/runtime-config.json` に 503 と理由を返す。
+ファイルが無い場合、または `auth.userPoolId` と `agent.runtimeArn` が欠けている場合、Vite は `/runtime-config.json` に対して 503 と理由を返します。
 
-`npm run dev` は `VITE_AGENT_ENDPOINT=/local-agent` を渡すので、スライド生成は
-手元の AgentCore へ向く。`agent.runtimeArn` が本番を指していても、生成は本番へ飛ばない。
-ログインだけは本番の Cognito を通る（専用の検証用 User Pool は移行時に廃止した）。
+`npm run dev` は `VITE_AGENT_ENDPOINT=/local-agent` を渡すため、スライド生成は手元の AgentCore で処理されます。`agent.runtimeArn` が本番を指していても、生成のリクエストは本番へ送られません。ログインだけは本番の Cognito を通ります。専用の検証用 User Pool は移行時に廃止しました。
 
-`npm run dev:ui` と `npm run dev:auth` はモックなので、このファイルは要らない。
+`npm run dev:ui` と `npm run dev:auth` はモックで動作するため、このファイルは不要です。
 
 ---
 
@@ -91,7 +83,7 @@ npm run infra:diff
 npm run infra:dry-run
 ```
 
-テーマCSSはこれらのコマンドが `copy-themes` で配ります。手で `cdkd` を叩くときは、先に `npm run copy-themes` を実行してください。
+テーマCSSはこれらのコマンドが `copy-themes` で配置します。手動で `cdkd` を実行するときは、先に `npm run copy-themes` を実行してください。
 
 `cdk.json` のドメインなどの context は作者の公開アプリ向けです。自分のAWSに載せるときは書き換えてください。
 
@@ -112,7 +104,7 @@ TEST_USER_PASSWORD=TestPass123!
 
 ## KAG社内版リポジトリへの変更反映
 
-KAG社内版は別リポジトリで運用している。共通変更はマージではなく cherry-pick で反映する。KAG社内版固有のテーマ、ドメイン、認証制限などをこの一般公開リポジトリへ混ぜないため。
+KAG社内版は別リポジトリで運用しています。KAG社内版固有のテーマ、ドメイン、認証制限などをこの一般公開リポジトリへ混ぜないため、共通変更はマージではなく cherry-pick で反映します。
 
 ```
 .
@@ -129,15 +121,15 @@ git cherry-pick <commit-hash>
 git push origin main
 ```
 
-**注意**: 公開リポジトリには、一般公開版やKAG社内版の実際の AWS アカウント ID、User Pool ID、証明書 ARN、Role ARN などの具体値は書かない。KAG社内版の運用方針や反映手順は記載してよい。
+**注意**: 公開リポジトリには、一般公開版やKAG社内版の実際の AWS アカウント ID、User Pool ID、証明書 ARN、Role ARN などの具体値は書かないでください。KAG社内版の運用方針や反映手順は記載できます。
 
 ---
 
 ## 本番デプロイ
 
-GitHub へ push しても本番 AWS は変わりません。差分確認、dry-run、明示スタック指定のあとで CDKD を実行します。
+GitHub へ push しても本番 AWS は変わりません。差分確認と dry-run を行い、スタックを明示的に指定してから CDKD を実行します。
 
-複数セッションで作業している場合は、push 前に `git log --oneline origin/main..HEAD` で送信対象を確認する。今回の作業と無関係なコミットが含まれていれば push しない。
+複数セッションで作業している場合は、push 前に `git log --oneline origin/main..HEAD` で送信対象を確認してください。今回の作業と無関係なコミットが含まれていれば push しないでください。
 
 旧 Amplify Gen2 の自己ホストと `[skip-cd]` は `legacy/amplify` ブランチの手順です。
 
@@ -162,7 +154,7 @@ Amplify sandbox の起動・削除は `legacy/amplify` ブランチを使いま�
 
 ## 関連ドキュメント
 
-- `docs/new-architecture.html` - 新基盤の構成
-- `docs/knowledge/` - 技術的な知見・調査結果
-- `docs/spec.md` - 機能仕様
-- `docs/todo.md` - タスク管理
+- `docs/new-architecture.html`：新基盤の構成
+- `docs/knowledge/`：技術的な知見・調査結果
+- `docs/spec.md`：機能仕様
+- `docs/todo.md`：タスク管理

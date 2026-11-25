@@ -14,18 +14,18 @@
 
 ## できること
 
-- 作りたい内容を伝えると、AIがMarp形式のスライドを書き起こします
+- 作りたい内容を伝えると、AIがMarp形式のスライドを作成します
 - テーマは4種類（beam / border / gradient / speee）から選べます
-- 生成しながら文字のはみ出しを検査して、あふれたスライドを自動で作り直します
+- 生成しながら文字のはみ出しをチェックし、あふれたスライドを自動で作り直します
 - PDF・PPTX・編集可能なPPTXで書き出せます
 - 共有URLを発行して、スライドをそのまま人に見せられます
-- 必要に応じてWeb検索し、内容の裏取りをしたうえで書きます
+- 必要に応じてWeb検索し、内容を裏取りしたうえで書きます
 - できあがったスライドを紹介するX（旧Twitter）の投稿文を作れます
 
 
 ## アーキテクチャ
 
-公開中のアプリは、CloudFront から画面を配信し、ブラウザが Amazon Bedrock AgentCore Runtime へ直接つながる構成です。標準モデルは Grok 4.6（Bedrock Mantle 経由）です。維持費の中心は Bedrock の推論料金です。インフラは AWS CDK を CDKD でデプロイします。
+公開中のアプリは、CloudFront から画面を配信し、ブラウザから Amazon Bedrock AgentCore Runtime に直接つながる構成です。標準モデルには Grok 4.6（Bedrock Mantle 経由）を使っており、維持費の中心は Bedrock の推論料金です。インフラは AWS CDK を CDKD でデプロイします。
 
 構成の解説は [新基盤のアーキテクチャ](docs/new-architecture.html) にあります。
 
@@ -35,17 +35,17 @@ Amplify Gen2 の自己ホスト手順は [`legacy/amplify`](https://github.com/m
 
 ## デプロイ手順
 
-自分のAWS環境に載せる場合の手順です。このリポジトリのデフォルト設定は作者の公開アプリ向けなので、ドメインなどの CDK context は自分の環境に合わせてください。
+自分のAWS環境にデプロイする場合の手順です。このリポジトリのデフォルト設定は作者の公開アプリ向けなので、ドメインなどの CDK context は自分の環境に合わせてください。
 
 ### 前提条件
 
-- ARMアーキテクチャのPC（MacBookなど）
+- MacBookなどのARMアーキテクチャのPC
 - Node.js 20.19以上（Vite 7 の要求バージョン）
-- Docker Desktop（起動しておく）
+- 起動した状態の Docker Desktop
 - AWSアカウント（リージョンはバージニア北部 `us-east-1`）
-  - Bedrockプレイグラウンドから利用するモデルのユースケース送信をしておく
-- 自分で管理しているドメイン（CloudFront の配信に使います）
-- [Tavily](https://tavily.com/) APIキー（無料、Web検索機能に必要）
+  - Bedrockプレイグラウンドから、利用するモデルのユースケース送信をしておく
+- 自分で管理しているドメイン（CloudFront の配信用）
+- Web検索機能に必要な [Tavily](https://tavily.com/) APIキー（無料）
 
 ### 1. セットアップ
 
@@ -57,7 +57,7 @@ npm install
 
 ### 2. CDK context を自分の環境に合わせる
 
-`cdk.json` の `context` にある `appDomain` を、アプリを公開する自分のドメインへ書き換えます。新規に構築するなら、必要なのはこの1つだけです。予算アラートやGoogleログインなど任意の項目は [デプロイの詳細](docs/deploy.md) にまとめています。
+`cdk.json` の `context` にある `appDomain` を、アプリを公開する自分のドメインに書き換えます。新規構築で必須なのはこの1つで、予算アラートやGoogleログインなどの任意項目は [デプロイの詳細](docs/deploy.md) にまとめています。
 
 ### 3. デプロイ
 
@@ -69,9 +69,9 @@ npm run infra:dry-run
 npm run infra:deploy
 ```
 
-`infra:diff` で、触っていないスタックが `No changes` のままかを確かめてから `infra:deploy` を実行してください。
+`infra:diff` で、触っていないスタックが `No changes` のままか確認してから `infra:deploy` を実行してください。
 
-デプロイ後、レジストラ側のネームサーバーを作成されたホストゾーンへ向けると、証明書が発行されます（[デプロイの詳細](docs/deploy.md)）。
+デプロイ後、レジストラ側のネームサーバーを作成されたホストゾーンに向けると、証明書が発行されます。詳しくは [デプロイの詳細](docs/deploy.md) を参照してください。
 
 ### 4. APIキーを入れる
 
@@ -81,7 +81,7 @@ npm run infra:deploy
 aws secretsmanager put-secret-value --secret-id pawapo/tavily-api-keys --secret-string 'tvly-xxxxx,tvly-yyyyy'
 ```
 
-カンマ区切りで複数キーを指定すると、レートリミット時に自動フォールバックします。
+カンマ区切りで複数のキーを指定すると、レートリミット時に自動でフォールバックします。
 
 Googleログインを使う場合は、クライアントシークレットも入れます。
 

@@ -27,16 +27,16 @@ bedrock-agentcore
 strands-agents
 tavily-python
 ```
-※ fastapi/uvicorn は不要（SDKに内包）
-※ `botocore[crt]` は `pyproject.toml` に追加済み
+※ fastapi/uvicorn はSDKに含まれているため不要。
+※ `botocore[crt]` は `pyproject.toml` に追加済み。
 
 ### エンドポイント
-- `POST /invocations` - エージェント実行
-- `GET /ping` - ヘルスチェック
+- `POST /invocations`: エージェント実行
+- `GET /ping`: ヘルスチェック
 
 ### アクション一覧
 
-リクエストボディの `action` フィールドで処理を分岐：
+リクエストボディの `action` フィールドで処理を分岐する。
 
 | アクション | 説明 | レスポンスtype |
 |-----------|------|---------------|
@@ -46,18 +46,18 @@ tavily-python
 | `export_pptx_editable` | 編集可能PPTX生成（LibreOffice依存、実験的） | `progress`, `pptx` |
 | `share_slide` | S3にアップロードして公開URL取得 | `progress`, `share_result` |
 
-※ `progress` イベントはSSE keep-alive用（5秒ごとに送信、コネクション維持目的）。エクスポート処理は `asyncio.run_in_executor` でスレッド実行され、変換中もSSEストリームが途切れない。
+※ `progress` イベントはSSEのコネクションを維持するためのkeep-aliveで、5秒ごとに送信する。エクスポート処理は `asyncio.run_in_executor` を使って別スレッドで実行するため、変換中もSSEストリームが途切れない。
 
 ---
 
 ## スライド生成の完了判定
 
-- 成功は完成した `markdown` の送信で判定する。モデルの `end_turn`、SSEの `done`、接続終了だけでは完成を意味しない。
+- 成功は完成した `markdown` の送信で判定する。モデルの `end_turn`、SSEの `done`、接続終了だけでは完成とみなさない。
 - `chat` で検索・URL取得・`output_slide` が始まった後、完成データなしで終了したら、モデルを問わず同じ履歴で1回だけ再開する。検査の差し戻し内容も履歴から引き継ぐ。
 - 最後のイベント後に保存された完成データを先に回収し、完成済みの処理を再試行しない。再試行しても未完成なら `error` を返す。通信エラーは再試行対象に含めない。
 - フロントエンドは、その依頼で空白以外のMarkdownを受信したときだけ「スライドを作成しました」と表示する。生成開始後にデータなしで終了した場合は、通常のエラー表示へ戻す。
 - 再試行中も、画面へ送らないモデルイベントが続く場合を含めてkeep-aliveを送る。
-- 回帰テストは `tests/test_agent.py` と `src/components/Chat/hooks/useChatMessages.submit.test.tsx`。
+- 回帰テストは `tests/test_agent.py` と `src/components/Chat/hooks/useChatMessages.submit.test.tsx` にある。
 
 ## Strands Agents
 
@@ -107,11 +107,11 @@ Mantleは`bedrock:InvokeModel`では認可されない。実行ロールに`bedr
 
 ### フロントエンドからのモデル切り替え
 
-リクエストごとにモデルを動的に切り替える実装パターン：
+リクエストごとにモデルを動的に切り替える実装パターンをまとめる。
 
 #### フロントエンド（types.ts / ChatInput.tsx）
 
-モデル選択肢は `types.ts` の `MODEL_OPTIONS` で一元管理。選択肢が1つならセレクターを非表示にし、2つ以上なら同じUIを自動表示する。`shortLabel` でセレクター閉じた状態の短いラベル、`disabled` で表示を残したまま選択不可にできる。
+モデル選択肢は `types.ts` の `MODEL_OPTIONS` で一元管理する。選択肢が1つならセレクターを非表示にし、2つ以上なら同じUIを自動表示する。`shortLabel` でセレクターを閉じた状態の短いラベルを指定でき、`disabled` で表示を残したまま選択不可にできる。
 
 ```typescript
 // types.ts - モデル選択肢の定義（ここを増減するだけでUIが自動対応）
@@ -153,7 +153,7 @@ const modelLabel = currentModel?.shortLabel ?? currentModel?.label ?? modelType;
 await invokeAgent(prompt, markdown, callbacks, sessionId, modelType);
 ```
 
-**会話中のモデル切り替え無効化**: モデルを変えると別のAgentになり会話履歴が引き継がれないため、ユーザーが発言したらセレクターを無効化する。
+会話中にモデルを変えると別のAgentになり会話履歴が引き継がれないため、ユーザーが発言したあとはセレクターを無効化する。
 
 ```typescript
 // ユーザー発言があるかで判定（初期メッセージは除外）
@@ -163,7 +163,7 @@ disabled={isLoading || hasUserMessage}
 title={hasUserMessage ? '会話中はモデルを変更できません' : '使用するAIモデルを選択'}
 ```
 
-**注意**: `messages.length > 0` だと初期メッセージ（アシスタントの挨拶）も含まれてしまうため、`messages.some(m => m.role === 'user')` でユーザー発言の有無を判定する。
+注意として、`messages.length > 0` だと初期メッセージ（アシスタントの挨拶）も含まれてしまうため、`messages.some(m => m.role === 'user')` でユーザー発言の有無を判定する。
 
 #### API（agentCoreClient.ts）
 ```typescript
@@ -214,13 +214,13 @@ async def invoke(payload, context=None):
     agent = get_or_create_agent(session_id, model_type, theme)
 ```
 
-`session/manager.py`の`_create_model()`は`provider`で分岐し、再有効化した場合はSolだけ`OpenAIResponsesModel`へ`bedrock_mantle_config`と`max_output_tokens`を渡す。現在有効なKimi K2.5には短いキーワードでも要件確認を挟まず、原則Web検索から`output_slide`まで同じ応答内で完了する自律実行ルールを追加する。枚数未指定時は原則8枚、最大10枚とし、従来の文章量・見出し・表現パターン調整も併用する。
+`session/manager.py`の`_create_model()`は`provider`で分岐し、再有効化した場合はSolだけ`OpenAIResponsesModel`へ`bedrock_mantle_config`と`max_output_tokens`を渡す。現在有効なKimi K2.5には、短いキーワードでも要件確認を挟まず、原則Web検索から`output_slide`まで同じ応答内で完了する自律実行ルールを追加する。枚数未指定時は原則8枚、最大10枚とし、従来の文章量・見出し・表現パターン調整も併用する。
 
 `output_slide.configure_slide_validation()`でも、KimiとSolの枚数未指定時は10枚を上限として検証する。プロンプトだけで上限を超えた場合は、ツールからの修正指示を受けてモデル自身が内容を統合し、ユーザーへ枚数確認を戻さない。
 
 ### 新モデル追加時のチェックリスト
 
-新しいモデルを追加する際は、以下のファイルを更新する：
+新しいモデルを追加する際は、以下のファイルを更新する。
 
 | ファイル | 修正内容 |
 |---------|---------|
@@ -231,12 +231,12 @@ async def invoke(payload, context=None):
 | `requirements.txt` / `pyproject.toml` | providerのextra依存を追加 |
 | `tests/` | 設定・provider生成・UI選択肢のテストを追加 |
 
-※ `agentCoreClient.ts` は `types.ts` から `export type { ModelType }` で再エクスポートしているため、`types.ts` のみ変更すればOK。`ChatInput.tsx` は `MODEL_OPTIONS` をループ描画しているため、選択肢の追加は不要。
+※ `agentCoreClient.ts` は `types.ts` から `export type { ModelType }` で再エクスポートしているため、`types.ts` を変更すれば足りる。`ChatInput.tsx` は `MODEL_OPTIONS` をループ描画しているため、選択肢の追加は不要。
 
-**未リリースモデルの先行対応**:
+未リリースモデルには次のように先行対応できる。
 - リリース前でもモデルIDを設定しておける
 - Bedrockがモデルを認識できないと `ValidationException: The provided model identifier is invalid` エラーになる
-- フロントエンドの `onError` コールバックでエラーメッセージを判定し、ユーザーフレンドリーなメッセージを疑似ストリーミング表示
+- フロントエンドの `onError` コールバックでエラーメッセージを判定し、分かりやすいメッセージを疑似ストリーミングで表示する
 
 ```typescript
 // useChatMessages.ts - onErrorコールバック内
@@ -266,8 +266,7 @@ onError: (error) => {
 }
 ```
 
-**⚠️ finallyブロックとの競合に注意**:
-`onError` コールバック内の `streamErrorMessage()` は非同期関数だが、`await` されずに呼ばれる。そのため `finally` ブロックが先に実行され、`isStreaming: false` に設定される。疑似ストリーミングのループ内で `isStreaming` をチェックしていると、テキストが追加されなくなる。
+注意点として、`finally` ブロックとの競合がある。`onError` コールバック内の `streamErrorMessage()` は非同期関数だが、`await` されずに呼ばれるため、`finally` ブロックが先に実行されて `isStreaming: false` になる。疑似ストリーミングのループ内で `isStreaming` をチェックしていると、テキストが追加されなくなる。
 
 ```typescript
 // NG: finallyブロックでisStreaming: falseにされた後、条件がfalseになる
@@ -301,13 +300,13 @@ async for event in agent.stream_async(prompt):
 
 ### 会話履歴の保持（セッション管理）
 
-Strands Agentは同じインスタンスを使い続けると会話履歴を自動的に保持する。複数ユーザー/セッション対応のため、セッションIDごとにAgentインスタンスを管理する方式が有効。
+Strands Agentは同じインスタンスを使い続けると会話履歴を自動的に保持する。複数のユーザーやセッションに対応するには、セッションIDごとにAgentインスタンスを管理する方式が適している。
 
 #### AgentCore Runtimeのスティッキーセッション機能（重要）
 
-AgentCore Runtimeは**HTTPヘッダーでセッションIDを渡す**ことで、同じセッションIDのリクエストを**同じコンテナにルーティング**する（スティッキーセッション）。これにより、メモリ内のAgentインスタンスが保持され、会話履歴が維持される。
+AgentCore RuntimeはHTTPヘッダーでセッションIDを渡すことで、同じセッションIDのリクエストを同じコンテナへルーティングする（スティッキーセッション）。これにより、メモリ内のAgentインスタンスが保持され、会話履歴が維持される。
 
-**⚠️ 注意**: リクエストボディに`session_id`を入れても**スティッキーセッションは機能しない**。必ずHTTPヘッダーで渡すこと。
+リクエストボディに `session_id` を入れてもスティッキーセッションは機能しないため、**必ずHTTPヘッダーで渡すこと**。
 
 #### フロントエンド実装
 
@@ -356,14 +355,14 @@ async def invoke(payload, context=None):
 
 #### セッションの有効期限
 
-- **非アクティブタイムアウト**: 15分（15分間リクエストがないとコンテナ終了）
-- **最大継続時間**: 8時間（どれだけアクティブでも8時間でコンテナ終了）
+- 非アクティブタイムアウトは15分で、15分間リクエストがないとコンテナが終了する
+- 最大継続時間は8時間で、どれだけアクティブでも8時間でコンテナが終了する
 
-**注意**: コンテナ再起動でセッション（メモリ内のAgent）は消える。永続化が必要な場合はDynamoDB等を検討。
+コンテナが再起動するとメモリ内のAgent（セッション）は消える点に注意が必要。永続化が必要な場合はDynamoDBなどを検討する。
 
 ### SSEレスポンス形式（AgentCore経由）
 
-AgentCore Runtime経由でストリーミングする場合、以下の形式でイベントが返される：
+AgentCore Runtime経由でストリーミングする場合、以下の形式でイベントが返される。
 
 ```
 data: {"type": "text", "data": "テキストチャンク"}
@@ -377,8 +376,8 @@ data: {"type": "done"}
 
 #### イベント送信の最適化
 
-- **tool_use重複はフロントエンド側で吸収**: LLMのストリーミングでは同一ツールの `current_tool_use` イベントがチャンクごとに発生する。バックエンドで重複排除すると、入力が完成する前のチャンクだけを採用する危険がある。フロントエンドではステータスを重複追加せず、`output_slide`のTipsタイマーも開始済みなら再起動しない。最初のイベントから3秒後にTipsを表示し、以降5秒ごとに切り替える
-- **markdown即時送信**: `result` イベント（エージェント完了時）でマークダウンを即送信する（ストリーム終了後のフォールバックも残す）
+- `tool_use` の重複はフロントエンド側で吸収する。LLMのストリーミングでは同一ツールの `current_tool_use` イベントがチャンクごとに発生するため、バックエンドで重複排除すると入力が完成する前のチャンクだけを採用する危険がある。フロントエンドではステータスを重複追加せず、`output_slide` のTipsタイマーも開始済みなら再起動しない。最初のイベントから3秒後にTipsを表示し、以降5秒ごとに切り替える
+- マークダウンはエージェント完了時の `result` イベントで即座に送信する。あわせて、ストリーム終了後のフォールバックも残しておく
 
 ```python
 async for event in stream:
@@ -406,7 +405,7 @@ async for event in stream:
 ### resultイベントからのテキスト抽出
 
 ツール使用後にLLMが追加のテキストを返す場合、`data` イベントではなく `result` イベントに含まれることがある。
-`result.message.content` からテキストを抽出する処理が必要：
+`result.message.content` からテキストを抽出する処理が必要になる。
 
 ```python
 elif "result" in event:
@@ -419,7 +418,7 @@ elif "result" in event:
 
 ### web_searchのエラーハンドリング（レートリミット対応）
 
-Tavily APIのレートリミット（無料枠超過）を検出してユーザーフレンドリーなメッセージを返す：
+Tavily APIのレートリミット（無料枠超過）を検出し、ユーザー向けの分かりやすいメッセージを返す。
 
 ```python
 # 複数APIキーで順番に試行（無料枠の月1000クレジット制限対策）
@@ -439,7 +438,7 @@ for client in tavily_clients:
 return "現在、利用殺到でみのるんの検索API無料枠が枯渇したようです。修正をお待ちください"
 ```
 
-システムプロンプトにもエラー時の対応ルールを追加：
+システムプロンプトにもエラー時の対応ルールを追加している。
 
 ```
 ## 検索エラー時の対応
@@ -460,14 +459,14 @@ web_searchツールがエラーを返した場合：
 
 ### http_request のHaiku要約ラッパー
 
-`strands_tools` のビルトイン `http_request` はWebページ全文をツール結果として返すため、会話履歴のトークンが膨らむ原因になっていた。カスタムラッパー（`tools/http_request.py`）で大きなレスポンスをHaikuで要約してコスト削減する。
+`strands_tools` のビルトイン `http_request` はWebページ全文をツール結果として返すため、会話履歴のトークンが膨らむ原因になっていた。カスタムラッパー（`tools/http_request.py`）で大きなレスポンスをHaikuで要約し、コストを削減している。
 
 #### 導入背景（2026-02-20分析）
 
-2/19の高コストセッションを分析した結果、以下が判明:
-- `http_request` が1回あたり **15,000〜19,000文字** のWebページ全文を返していた
-- その結果が `output_slide` のページあふれリトライで毎回LLMに再送信され、ピーク時 **69,728文字**（約35,000トークン）のinputに
-- 1セッションで31回のLLMコールが発生し、セッション単価が平均の約2倍に
+2/19の高コストセッションを分析した結果、以下が判明した。
+- `http_request` が1回あたり15,000〜19,000文字のWebページ全文を返していた
+- その結果が `output_slide` のページあふれリトライで毎回LLMに再送信され、ピーク時は69,728文字（約35,000トークン）のinputになっていた
+- 1セッションで31回のLLMコールが発生し、セッション単価が平均の約2倍になっていた
 
 #### 実装
 
@@ -491,8 +490,8 @@ def http_request(url: str, method: str = "GET") -> str:
     return f"Status: {response.status_code}\n\n{content}"
 ```
 
-- `__init__.py` で `from strands_tools import http_request` → `from .http_request import http_request` に差し替え
-- 要約失敗時は5,000文字で切り詰め（フォールバック）
+- `__init__.py` で `from strands_tools import http_request` を `from .http_request import http_request` に差し替える
+- 要約に失敗した場合はフォールバックとして5,000文字で切り詰める
 
 #### コスト試算
 
@@ -500,14 +499,14 @@ def http_request(url: str, method: str = "GET") -> str:
 |------|---------------------|---------------------|
 | 18K文字 × Sonnet 4回 | ~$0.108 | - |
 | Haiku要約1回 | - | ~$0.015 |
-| **差額** | | **約85%削減** |
+| 差額 | | 約85%削減 |
 
 ### ページあふれチェック（output_slide内蔵）
 
-`output_slide` ツールにページあふれの自動検証機能を内蔵。スライド出力時に以下を自動チェック：
+`output_slide` ツールにページあふれの自動検証機能を組み込んでおり、スライド出力時に次の2点を自動チェックする。
 
-1. **行数チェック**: 各スライドのコンテンツ行数が9行以内か
-2. **折り返しチェック**: 1行の表示幅が半角48文字（全角24文字）を超える場合、折り返しによる追加行数を加算
+1. 行数チェックとして、各スライドのコンテンツ行数が9行以内かを確認する
+2. 折り返しチェックとして、1行の表示幅が半角48文字（全角24文字）を超える場合は折り返しによる追加行数を加算する
 
 #### チェック対象外のスライド
 
@@ -515,15 +514,15 @@ def http_request(url: str, method: str = "GET") -> str:
 
 #### リトライ制御
 
-- 超過検出時はエラーメッセージを返し、Agentが自動修正して再出力
-- 最大2回リジェクト、3回目は警告ログ付きで受け入れ（無限ループ防止）
-- リトライカウンターは `reset_generated_markdown()` でリセット
+- 超過を検出したときはエラーメッセージを返し、Agentが自動修正して再出力する
+- 無限ループを防ぐため、最大2回までリジェクトし、3回目は警告ログを出して受け入れる
+- リトライカウンターは `reset_generated_markdown()` でリセットする
 
 #### 表示幅の計算
 
-- `unicodedata.east_asian_width()` で全角（2）/半角（1）を判定
-- マークダウン装飾（`**太字**`、`- `箇条書き等）を除去して表示テキストの幅を計算
-- テーブル行はセル幅の計算が複雑なため折り返し計算の対象外
+- `unicodedata.east_asian_width()` で全角を2、半角を1として判定する
+- マークダウン装飾（`**太字**`、`- ` 箇条書きなど）を除去して表示テキストの幅を計算する
+- テーブル行はセル幅の計算が複雑なため、折り返し計算の対象外とする
 
 ---
 
@@ -547,11 +546,11 @@ def http_request(url: str, method: str = "GET") -> str:
 
 #### 処理フロー（agent.py）
 
-1. `reference_file` があればBase64デコード → `/tmp` に保存
-2. `pdfplumber` でテキスト抽出（最大50,000文字、超過時は「以降省略」）
-3. 抽出テキストをユーザーメッセージの前に付加
-4. 一時ファイルを削除（エフェメラルストレージ）
-5. テキスト抽出ゼロの場合は警告メッセージを表示して続行
+1. `reference_file` があればBase64デコードして `/tmp` に保存する
+2. `pdfplumber` でテキストを抽出する（最大50,000文字、超過時は「以降省略」とする）
+3. 抽出したテキストをユーザーメッセージの前に付加する
+4. エフェメラルストレージ上の一時ファイルを削除する
+5. 抽出できたテキストがゼロの場合は警告メッセージを表示して続行する
 
 #### エラーハンドリング
 
@@ -563,7 +562,7 @@ def http_request(url: str, method: str = "GET") -> str:
 
 ### エクスポート処理のSSE keep-alive
 
-PDF/PPTX変換はMarp CLI（Chromium）で数十秒かかる。変換中SSEストリームが無音になるとネットワーク不安定時にコネクションがドロップするため、5秒ごとにkeep-aliveイベントを送信する。
+PDF/PPTX変換はMarp CLI（Chromium）で数十秒かかる。変換中にSSEストリームが無音になると、ネットワークが不安定なときにコネクションが切れるため、5秒ごとにkeep-aliveイベントを送信する。
 
 ```python
 import asyncio
@@ -584,13 +583,13 @@ async for event in _wait_with_keepalive(task, "PPTX"):
 pptx_bytes = task.result()
 ```
 
-フロントエンド側のSSEパーサーは未知の `type` を無視するため、`progress` イベントの追加でフロントエンドの変更は不要。
+フロントエンド側のSSEパーサーは未知の `type` を無視するため、`progress` イベントを追加してもフロントエンドの変更は不要。
 
 ### メインストリーミングのSSE keep-alive
 
-エージェントのメインストリーミング（`stream_async`）でも同様のkeep-alive問題がある。Strandsは**ツール引数の生成中にイベントをyieldしない**ため、大きなスライド（16ページのタイムテーブル等）のMarpマークダウンをtool引数として生成する間、フロントエンドのSSEタイムアウト（60秒）に達することがある。
+エージェントのメインストリーミング（`stream_async`）でも同じkeep-aliveの問題が起きる。Strandsはツール引数の生成中にイベントをyieldしないため、16ページのタイムテーブルのような大きなスライドのMarpマークダウンをtool引数として生成している間に、フロントエンドの60秒のSSEタイムアウトに達することがある。
 
-対策として、`asyncio.wait` + タイムアウトで10秒ごとにkeep-aliveを送信する：
+対策として、`asyncio.wait` とタイムアウトを使い、10秒ごとにkeep-aliveを送信する。
 
 ```python
 STREAM_KEEPALIVE_INTERVAL = 10.0
@@ -618,12 +617,12 @@ while True:
     pending = asyncio.ensure_future(_safe_anext(stream_iter))
 ```
 
-`progress` イベントはフロントエンドの `handleEvent` で `default` ケースに入り、`content`/`data` フィールドがないため何も表示されずに無視される。SSEパーサーのタイムアウトタイマーのみがリセットされる。
+`progress` イベントはフロントエンドの `handleEvent` で `default` ケースに入り、`content`/`data` フィールドがないため何も表示されず無視される。SSEパーサーのタイムアウトタイマーだけがリセットされる。
 
 ### ツール駆動型のマークダウン出力
 
-マークダウンをテキストでストリーミング出力すると、フロントエンドで除去処理が複雑になる。
-代わりに `output_slide` ツールを使ってマークダウンを出力し、フロントエンドでは `tool_use` イベントを検知してステータス表示する方式が有効。
+マークダウンをテキストでストリーミング出力すると、フロントエンド側での除去処理が複雑になる。
+代わりに `output_slide` ツールを使ってマークダウンを出力し、フロントエンドでは `tool_use` イベントを検知してステータスを表示する方式が適している。
 
 ```python
 # スライド出力用のグローバル変数
@@ -638,9 +637,9 @@ def output_slide(markdown: str) -> str:
     return "スライドを出力しました。"
 ```
 
-**注意**: Strands Agentsはツールを別スレッドで実行するため、`contextvars.ContextVar`で値をセットしてもメインスレッドから参照できない。そのためグローバル変数を使用する。AgentCore Runtimeはリクエストごとに独立コンテナで動作するため、並行性の問題はない。output_slide, web_search, generate_tweet_url の全ツールで同様のパターンを適用。
+Strands Agentsはツールを別スレッドで実行するため、`contextvars.ContextVar` で値をセットしてもメインスレッドから参照できない。そのためグローバル変数を使用する。AgentCore Runtimeはリクエストごとに独立したコンテナで動作するため並行性の問題はなく、output_slide、web_search、generate_tweet_url の全ツールで同じパターンを適用している。
 
-**注意**: イベントのペイロードは `content` または `data` フィールドに格納される。両方に対応するコードが必要：
+また、イベントのペイロードは `content` または `data` フィールドに格納されるため、両方に対応するコードが必要になる。
 
 ```typescript
 const textValue = event.content || event.data;
@@ -652,7 +651,7 @@ const textValue = event.content || event.data;
 
 ### トークン消費の構造
 
-1リクエストのトークン消費は以下で構成される（Strands EMFメトリクスで計測可能）:
+1リクエストあたりのトークン消費は以下で構成され、Strands EMFメトリクスで計測できる。
 
 | 要素 | 概算トークン数 | 備考 |
 |------|--------------|------|
@@ -664,7 +663,7 @@ const textValue = event.content || event.data;
 
 ### SlidingWindowConversationManager
 
-Strands Agentsの組み込み機能で会話履歴を自動トリミング。
+Strands Agentsの組み込み機能で会話履歴を自動でトリミングする。
 
 ```python
 from strands.agent.conversation_manager import SlidingWindowConversationManager
@@ -677,26 +676,26 @@ agent = Agent(
 )
 ```
 
-- `window_size=6` で古いメッセージを自動削除（初期値10から調整。詳細は `docs/temp/temp-improvement.md` 参照）
-- 実測で100K超リクエスト（全体の10%）が50K以下に抑制
-- フロントエンドが修正リクエスト時に最新Markdown全文を毎回送信するため、古い履歴が消えても会話は成立
+- `window_size=6` で古いメッセージを自動削除する（初期値10から調整。詳細は `docs/temp/temp-improvement.md` を参照）
+- 実測では100K超のリクエスト（全体の10%）が50K以下に抑えられた
+- フロントエンドが修正リクエスト時に最新のMarkdown全文を毎回送信するため、古い履歴が消えても会話は成立する
 
 #### ⚠️ per_turn=True は使用禁止
 
-`SlidingWindowConversationManager` の `per_turn` パラメータは **Strands の並列ツール実行と根本的に相性が悪い**ため、**必ず `per_turn=False`（デフォルト）のままにする**こと。
+`SlidingWindowConversationManager` の `per_turn` パラメータはStrandsの並列ツール実行と根本的に相性が悪いため、必ず `per_turn=False`（デフォルト）のままにする。
 
-**問題のメカニズム**:
-1. LLMが `web_search` ×2 を並列発行
-2. Strands は各ツール結果を1件ずつ個別にセッション履歴に追加
+問題が起きる流れは次のとおり。
+1. LLMが `web_search` ×2 を並列発行する
+2. Strandsは各ツール結果を1件ずつ個別にセッション履歴に追加する
 3. `per_turn=True` だと各LLMコール前にトリミングが走り、「ツール結果1件だけ」の中途半端な状態でLLMが呼ばれる
-4. LLMは「情報不足」と判断して追加の `web_search` を発行 → 正のフィードバックループ
-5. 1セッションで web_search が16〜20回に増殖し、Tavily APIのレートリミットに抵触
+4. LLMは「情報不足」と判断して追加の `web_search` を発行し、正のフィードバックループに入る
+5. 1セッションで web_search が16〜20回に増え、Tavily APIのレートリミットに達する
 
-**実例（2026-02-20）**: `per_turn=True` に変更した直後のテストで、通常2〜4回の検索が16〜20回に急増。さらに `output_slide` で "The tool result was too large!" エラーも発生。即座に `per_turn=False` に戻して解消。
+2026-02-20の実例として、`per_turn=True` に変更した直後のテストで、通常2〜4回の検索が16〜20回に急増した。さらに `output_slide` で "The tool result was too large!" エラーも発生し、即座に `per_turn=False` に戻して解消した。
 
 ### Markdown二重送信の回避
 
-既存セッション（Agent履歴にスライド内容が残っている）ではMarkdown付加をスキップ:
+Agent履歴にスライド内容が残っている既存セッションでは、Markdownの付加をスキップする。
 
 ```python
 # 新規セッションまたは履歴がない場合のみフロントからのMarkdownを結合
@@ -706,13 +705,13 @@ if current_markdown and not agent.messages:
 
 ### System Prompt圧縮のポイント
 
-- Marpフォーマットの詳細サンプルコードを最小限に
-- 重複指示の統合
-- 実測: 3,073 → 2,043トークン（-33.5%）
+- Marpフォーマットの詳細サンプルコードを最小限に抑える
+- 重複している指示を統合する
+- 実測では3,073トークンから2,043トークンへ削減できた（-33.5%）
 
 ### CloudWatch Log Insightsでのトークン計測
 
-AgentCoreの `print()` 出力はOTelログストリームに載らない。代わりにStrands Agents組み込みのEMF（Embedded Metric Format）を使用:
+AgentCoreの `print()` 出力はOTelログストリームに載らない。代わりにStrands Agents組み込みのEMF（Embedded Metric Format）を使う。
 
 ```
 # EMFメトリクス名
@@ -731,11 +730,11 @@ filter @message like /strands.event_loop.input.tokens/
 | limit 50
 ```
 
-EMFデータはJSON内のネスト構造（`Sum`, `Max`, `Min`, `Count`）で格納される。Python等でパースする際は `parsed['strands.event_loop.input.tokens']['Sum']` で取得。
+EMFデータはJSON内のネスト構造（`Sum`, `Max`, `Min`, `Count`）で格納される。Pythonなどでパースする際は `parsed['strands.event_loop.input.tokens']['Sum']` で取得する。
 
 ### Web検索サブエージェント化の検証結果（断念）
 
-Web検索結果のトークン削減のため、DeepSeek V3.2サブエージェントでの処理を検証したが、**品質低下が許容範囲を超えるため断念**。
+Web検索結果のトークンを削減するため、DeepSeek V3.2のサブエージェントによる処理を検証したが、品質低下が許容範囲を超えるため断念した。
 
 #### 検証した2つのアプローチ
 
@@ -771,20 +770,20 @@ def search_and_summarize(query: str) -> str:
 
 | 制約 | 詳細 |
 |------|------|
-| **品質低下は不可避** | プロンプトをどう工夫しても、サブエージェントを経由するだけで全体的な品質が低下する |
-| **イベント非伝播** | サブAgent内部のツール呼び出しイベントは親Agentのcallback_handlerに伝播しない（Strands仕様） |
-| **並列呼び出し** | 同じAgentインスタンスの並列呼び出しは`Concurrent invocations not supported`エラー。毎回新規作成で回避 |
-| **フロント通知** | `search_and_summarize`のquery引数を`web_search`としてフロントに送信する互換性マッピングが必要 |
+| 品質低下は不可避 | プロンプトをどう工夫しても、サブエージェントを経由するだけで全体的な品質が低下する |
+| イベント非伝播 | サブAgent内部のツール呼び出しイベントは親Agentのcallback_handlerに伝播しない（Strands仕様） |
+| 並列呼び出し | 同じAgentインスタンスの並列呼び出しは`Concurrent invocations not supported`エラー。毎回新規作成で回避 |
+| フロント通知 | `search_and_summarize`のquery引数を`web_search`としてフロントに送信する互換性マッピングが必要 |
 
 #### 結論
 
-サブエージェント化によるトークン削減は、スライド生成のような品質が重要なユースケースには不向き。コスト削減は履歴トリミング（施策2）やキャッシュ最適化（施策4）など、情報を加工しない手法で対応するのが適切。
+サブエージェント化によるトークン削減は、スライド生成のように品質が重要な用途には向かない。コスト削減は履歴トリミング（施策2）やキャッシュ最適化（施策4）など、情報を加工しない手法で対応するのが適切。
 
-**例外: http_requestのHaiku要約は有効**。Web検索結果（メインエージェントのコアタスクに直結）と異なり、http_requestのWebページ全文はノイズが多い（ナビ、フッター等）。Haikuで要約しても情報の質は維持され、むしろスライド作成に必要な情報が凝縮される。要約の対象がエージェントの入力データ（参考情報）か出力データ（生成物）かで効果が変わる点に注意。
+ただし、例外として http_request のHaiku要約は有効。メインエージェントのコアタスクに直結するWeb検索結果と異なり、http_request で取得するWebページ全文にはナビやフッターなどのノイズが多い。そのためHaikuで要約しても情報の質は維持され、むしろスライド作成に必要な情報が凝縮される。要約の対象がエージェントの参考情報となる入力データか、生成物となる出力データかで効果が変わる点に注意が必要。
 
 ### cache_writeの値 = System Prompt + Tools定義のサイズ
 
-新規セッション開始時の `cache_write` 値がSystem Prompt + ツール定義のトークン数に相当。この値を追跡することでプロンプト圧縮の効果を定量的に計測できる。
+新規セッション開始時の `cache_write` の値が、System Prompt とツール定義を合わせたトークン数に相当する。この値を追うことで、プロンプト圧縮の効果を定量的に計測できる。
 
 | 構成 | cache_write値 |
 |------|-------------|
@@ -794,13 +793,13 @@ def search_and_summarize(query: str) -> str:
 
 ### ⚠️ Prompt cachingの最低ライン（1024トークン）
 
-Bedrockのprompt cachingはツール定義の**合計トークンが1024以上**ないと機能しない。これを下回るとCache Write/Readの費用がゼロになりキャッシュが完全停止する。
+Bedrockのprompt cachingは、ツール定義の合計トークンが1024以上ないと機能しない。これを下回るとCache Write/Readの費用がゼロになり、キャッシュが完全に停止する。
 
 #### 設計意図：スライドルールをツールdocstringに分散している理由
 
-`config.py` のシステムプロンプトは意図的に最小限（ペルソナ＋テーマ変数のみ）に保ち、スライドフォーマットルールや構成テクニックは各ツールのdocstringに記述している。
+`config.py` のシステムプロンプトは意図的にペルソナとテーマ変数のみの最小限にとどめ、スライドフォーマットルールや構成テクニックは各ツールのdocstringに記述している。
 
-**理由**: Bedrockのprompt cachingを確実に有効化するため。
+これはBedrockのprompt cachingを確実に有効化するため。
 
 ```
 システムプロンプト（config.py）:  ~50トークン（ペルソナ＋テーマ変数のみ）
@@ -812,18 +811,18 @@ generate_tweet_url のdocstring:  ~80トークン（フォーマット）
 ツール定義合計:                   ~1,000トークン以上（1024超えを確保）
 ```
 
-この設計により：
-1. **キャッシュが安定動作する** → Cache Read（90%オフ）が毎ターン適用される
-2. **docstringが本来の意図で書ける** → 「キャッシュトークン数を水増しするため」ではなく「そのツールを使うときの正しいルール」として記述できる
-3. **ルールと実装が近い場所にある** → output_slideのルールはoutput_slideのファイルにある（可読性・保守性↑）
+この設計には次の3つの利点がある。
+1. キャッシュが安定して動作し、Cache Read（90%オフ）が毎ターン適用される
+2. docstringを「キャッシュトークン数を水増しするため」ではなく「そのツールを使うときの正しいルール」として本来の意図で書ける
+3. ルールと実装が近い場所に置かれ、output_slideのルールがoutput_slideのファイルに収まるため、可読性と保守性が高まる
 
 #### 注意：ツールをシンプルなカスタム実装に置き換える際のリスク
 
-`strands_tools.http_request`（21パラメータ / ~884トークン）のような**リッチなビルトインツールをシンプルなカスタムツールに置き換えるとトークン数が激減**し、合計が1024を割り込んでキャッシュが停止することがある。
+`strands_tools.http_request`（21パラメータ / ~884トークン）のように情報量の多いビルトインツールをシンプルなカスタムツールへ置き換えると、トークン数が大きく減って合計が1024を割り込み、キャッシュが停止することがある。
 
-**実例（2026-02-21）**: http_requestをカスタム実装に置き換えた際、ツール合計が~1096→~302トークンに減少してキャッシュが完全停止。Cost ExplorerのCacheWrite/CacheReadがゼロになったことで発覚。`output_slide` のdocstringにMarpルールを移動することで合計1024超えを回復。
+2026-02-21の実例では、http_requestをカスタム実装へ置き換えた際にツール合計が~1096から~302トークンへ減少し、キャッシュが完全に停止した。Cost ExplorerのCacheWrite/CacheReadがゼロになったことで発覚し、`output_slide` のdocstringにMarpルールを移して合計1024超えを回復させた。
 
-**診断方法**: Cost Explorerでモデル別にCacheWrite値を確認し、ゼロになった日付のコミットを調査する。
+診断するには、Cost Explorerでモデル別にCacheWrite値を確認し、ゼロになった日付のコミットを調査する。
 
 ---
 
@@ -845,7 +844,7 @@ aws-opentelemetry-distro      # ADOT
 CMD ["opentelemetry-instrument", "python", "agent.py"]
 ```
 
-**注意**: `python agent.py` だけではOTELトレースが出力されない。
+`python agent.py` だけではOTELトレースが出力されない点に注意する。
 
 ### 3. CDK環境変数
 
@@ -860,4 +859,4 @@ environmentVariables: {
 
 ### 確認方法
 
-CloudWatch Console → **Bedrock AgentCore GenAI Observability** → Agents View / Sessions View / Traces View
+CloudWatch Console → Bedrock AgentCore GenAI Observability → Agents View / Sessions View / Traces View

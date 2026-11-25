@@ -1,6 +1,6 @@
 # AgentCore CDK・Hotswap・デプロイ
 
-> **現行**: 本番とローカルのインフラ操作は `infra/` を CDKD で扱う。`npm run infra:synth` / `infra:diff` / `infra:dry-run`。Git push では AWS は変わらない。下記の Amplify sandbox / Amplify Console の記述は Gen2 時代の知見で、自己ホストは [`legacy/amplify`](https://github.com/minorun365/marp-agent/tree/legacy/amplify)。
+> 現行では、本番とローカルのインフラ操作を `infra/` の CDKD で扱い、`npm run infra:synth` / `infra:diff` / `infra:dry-run` を使う。Git push では AWS は変わらない。以下の Amplify sandbox / Amplify Console の記述は Gen2 時代の知見で、自己ホストは [`legacy/amplify`](https://github.com/minorun365/marp-agent/tree/legacy/amplify) にある。
 
 ## AgentCore Runtime CDK（TypeScript）
 
@@ -36,7 +36,7 @@ const runtime = new agentcore.Runtime(stack, 'MarpAgent', {
 | `agentRuntimeName` | Runtime名 |
 | `role` | IAMロール |
 
-※ `runtimeArn` や `invokeUrl` は存在しない（alpha版の注意点）
+alpha版の注意点として、`runtimeArn` や `invokeUrl` は存在しない。
 
 ### RuntimeEndpointクラスのプロパティ
 | プロパティ | 説明 |
@@ -89,17 +89,17 @@ runtime.addToRolePolicy(new iam.PolicyStatement({
 }));
 ```
 
-**重要**: クロスリージョン推論（`us.`/`jp.`等のプレフィックス付きモデルID）を使用する場合、`inference-profile/*` リソースへの権限も必要。`foundation-model/*` だけでは `AccessDeniedException` が発生する。
+クロスリージョン推論（`us.`/`jp.` 等のプレフィックス付きモデルID）を使う場合は、`inference-profile/*` リソースへの権限も必要になる。`foundation-model/*` だけでは `AccessDeniedException` が発生する。
 
-**Mantleは別系統**: `bedrock-mantle` endpointは`bedrock-runtime`とはIAMアクションとクォータが別。GPT-5.6 Solは`OpenAIResponsesModel`からMantleへ接続し、実行ロールをもとに短期トークンを生成する。短期Bearerトークンで呼び出すため、`bedrock-mantle:CallWithBearerToken`も必要。OpenAI APIキーやSecrets Managerは不要。
+`bedrock-mantle` endpointは別系統で、`bedrock-runtime` とはIAMアクションもクォータも異なる。GPT-5.6 Solは `OpenAIResponsesModel` からMantleへ接続し、実行ロールをもとに短期トークンを生成する。短期Bearerトークンで呼び出すため、`bedrock-mantle:CallWithBearerToken` も必要になる。OpenAI APIキーやSecrets Managerは不要だ。
 
 ### Marketplaceサブスクリプションの仕組み（2025年10月〜）
 
-2025年10月以降、Bedrockモデルはデフォルトで自動有効化されたが、新しいClaudeモデルを初めてAPI呼び出しすると裏側でMarketplaceサブスクリプションが自動作成される。
+2025年10月以降、Bedrockモデルはデフォルトで自動有効化されたが、新しいClaudeモデルを初めてAPIから呼び出すと裏側でMarketplaceサブスクリプションが自動作成される。
 
-- `aws-marketplace:Subscribe` 権限がないと `AccessDeniedException: API Model access is denied by Marketplace subscription` エラー
-- 一度アカウントでサブスクライブされれば、以降はMarketplace権限不要で呼び出し可能
-- Product IDで条件付き制限も可能だが、新モデルごとにIDを追加する運用コストがあるためワイルドカード推奨
+- `aws-marketplace:Subscribe` 権限がないと `AccessDeniedException: API Model access is denied by Marketplace subscription` が発生する
+- 一度アカウントでサブスクライブされれば、以降はMarketplace権限なしで呼び出せる
+- Product IDによる条件付き制限もできるが、新モデルごとにIDを追加する運用コストがかかるためワイルドカードを推奨する
 
 ### Amplify Gen2との統合
 ```typescript
@@ -117,8 +117,8 @@ const userPoolClient = backend.auth.resources.userPoolClient;
 ## CDK Hotswap × AgentCore Runtime
 
 ### 概要
-- 2025/1/24、CDK hotswap が Bedrock AgentCore Runtime に対応
-- k.goto さん（@365_step_tech）による実装・調査
+- 2025/1/24に CDK hotswap が Bedrock AgentCore Runtime に対応した
+- k.goto さん（@365_step_tech）が実装と調査を行った
 
 ### 参考リンク
 - [CDK Hotswap × AgentCore Runtime](https://go-to-k.hatenablog.com/entry/cdk-hotswap-bedrock-agentcore-runtime)
@@ -128,30 +128,30 @@ const userPoolClient = backend.auth.resources.userPoolClient;
 | 項目 | 状況 |
 |------|------|
 | CDK hotswap | AgentCore Runtime 対応済み（v1.14.0〜） |
-| Amplify toolkit-lib | まだ対応バージョン（1.14.0）に未更新 |
-| ECRソースのバグ | AWS SDK（smithy/core）のリグレッション。近々自動修正見込み |
+| Amplify toolkit-lib | まだ対応バージョン（1.14.0）へ更新されていない |
+| ECRソースのバグ | AWS SDK（smithy/core）のリグレッション。近々自動で修正される見込み |
 | Amplify Console | Docker build 未サポート |
 
 ### Amplify との組み合わせ
 
 #### sandbox 環境
-- `AgentRuntimeArtifact.fromAsset` でローカルビルド可能
+- `AgentRuntimeArtifact.fromAsset` でローカルビルドできる
 - Mac ARM64 でビルドできるなら `deploy-time-build` は不要
-- Amplify の toolkit-lib 更新後は hotswap も使える
+- Amplify の toolkit-lib が更新されれば hotswap も使える
 
 #### sandbox起動時の環境変数読み込み
 
 `backend.ts` に `import 'dotenv/config'` を追加しても、Amplify sandbox の内部実行環境では `.env` が正しく読み込まれないことがある。
 
-**原因（推測）**: Amplify sandbox が TypeScript をトランスパイル・実行する際のカレントディレクトリが、`dotenv` が期待するプロジェクトルートと異なる可能性がある。
+推測ではあるが、Amplify sandbox が TypeScript をトランスパイルして実行する際のカレントディレクトリが、`dotenv` の想定するプロジェクトルートと異なっている可能性がある。
 
-**確実な解決策**: シェル環境変数として明示的に設定してから起動する。
+確実に動かすには、シェル環境変数として明示的に設定してから起動する。
 
 ```bash
 export TAVILY_API_KEY=$(grep TAVILY_API_KEY .env | cut -d= -f2) && npx ampx sandbox
 ```
 
-**package.json スクリプト化（推奨）**:
+package.json にスクリプトとして登録しておく方法を推奨する。
 
 ```json
 {
@@ -161,21 +161,21 @@ export TAVILY_API_KEY=$(grep TAVILY_API_KEY .env | cut -d= -f2) && npx ampx sand
 }
 ```
 
-これで `npm run sandbox` だけで環境変数付きで起動できる。
+これで `npm run sandbox` だけで環境変数を読み込んで起動できる。
 
 | 部分 | 説明 |
 |------|------|
 | `grep -v '^#' .env` | .env からコメント行を除外 |
-| `xargs` | 各行を `KEY=value` 形式でスペース区切りに |
+| `xargs` | 各行を `KEY=value` 形式でスペース区切りに変換 |
 | `export $(...)` | 全部まとめてexport |
 
-**メリット**: `.env` に変数を追加しても package.json の変更不要。
+この方法なら、`.env` に変数を追加しても package.json を変更せずに済む。
 
-**identifier指定**: `npm run sandbox -- --identifier todo10`
+identifierを指定する場合は `npm run sandbox -- --identifier todo10` とする。
 
 ### sandboxのブランチ名自動設定
 
-git worktreeで複数ブランチを並行開発する際、サンドボックスの識別子を手動で指定するのを忘れがち。`npm run sandbox` で自動的にブランチ名を取得して識別子に設定する。
+git worktreeで複数ブランチを並行開発する際、サンドボックスの識別子を手動で指定するのを忘れがちだ。`npm run sandbox` で自動的にブランチ名を取得して識別子に設定する。
 
 #### package.json スクリプト
 
@@ -191,14 +191,14 @@ git worktreeで複数ブランチを並行開発する際、サンドボック�
 |------|------|
 | `git branch --show-current` | 現在のブランチ名を取得 |
 | `tr '/' '-'` | `feature/xxx` → `feature-xxx` に変換（識別子にスラッシュは使えない） |
-| `--identifier "sb-${BRANCH}"` | **`sb-`（sandbox）プレフィックス** + ブランチ名で識別子を設定 |
+| `--identifier "sb-${BRANCH}"` | `sb-`（sandbox）プレフィックスとブランチ名を組み合わせて識別子を設定 |
 
 #### 本番環境とのバッティング回避
 
 | 環境 | 命名規則 | 例 |
 |------|----------|-----|
-| **本番 Amplify** | ブランチ名そのまま | `main`, `feature-xxx` |
-| **サンドボックス** | `sb-` プレフィックス付き | `sb-main`, `sb-feature-xxx` |
+| 本番 Amplify | ブランチ名そのまま | `main`, `feature-xxx` |
+| サンドボックス | `sb-` プレフィックス付き | `sb-main`, `sb-feature-xxx` |
 
 これでCloudFormationスタック名やリソース名が衝突しない。
 
@@ -217,9 +217,9 @@ npm run sandbox -- --no-open
 
 ### identifierとRuntime名の連携（二重管理にならない）
 
-「`--identifier` と `RUNTIME_SUFFIX` を同じ値で毎回揃える必要があるのでは？」という懸念があるが、**二重管理にならない**。
+「`--identifier` と `RUNTIME_SUFFIX` を同じ値で毎回揃える必要があるのでは？」という懸念があるが、二重管理にはならない。
 
-AmplifyはCDKコンテキストに `amplify-backend-name` として identifier を設定しているため、backend.ts から直接取得できる：
+AmplifyはCDKコンテキストに `amplify-backend-name` として identifier を設定しているため、backend.ts から直接取得できる。
 
 ```typescript
 // amplify/backend.ts
@@ -233,20 +233,20 @@ nameSuffix = (backendName || 'dev').replace(/[^a-zA-Z0-9_]/g, '_');
 | 環境変数（APIキー等） | `.env` → `npm run sandbox` で自動読込 |
 | identifier | `--identifier` → CDKコンテキストで自動取得 |
 
-**参考**: [aws-amplify/amplify-backend - CDKContextKey.ts](https://github.com/aws-amplify/amplify-backend/blob/main/packages/platform-core/src/cdk_context_key.ts)
+参考: [aws-amplify/amplify-backend - CDKContextKey.ts](https://github.com/aws-amplify/amplify-backend/blob/main/packages/platform-core/src/cdk_context_key.ts)
 
-**なぜシェル環境変数は動くか**:
-1. シェルで `export` した値は子プロセス（amplify sandbox）に自動継承される
+シェル環境変数が動く仕組みは次の通り。
+1. シェルで `export` した値は子プロセス（amplify sandbox）に自動で継承される
 2. `dotenv/config` は既存の `process.env` を上書きしない
-3. よってシェル環境変数が優先される
+3. その結果、シェル環境変数が優先される
 
 #### sandbox環境でDockerイメージがキャッシュされる問題
 
-**症状**: Dockerfileに新しいファイル（例: `border.css`）を追加しても、sandbox環境で反映されない
+Dockerfileに新しいファイル（例: `border.css`）を追加しても、sandbox環境へ反映されないことがある。
 
-**原因**: HotswapはPythonコードの変更は検知するが、Dockerイメージの再ビルドは自動では行わない
+HotswapはPythonコードの変更を検知するものの、Dockerイメージの再ビルドは自動で行わないのが原因だ。
 
-**解決策**: sandboxを完全に削除して再起動
+解決するには、sandboxを完全に削除してから再起動する。
 
 ```bash
 # sandbox削除（Dockerイメージも削除される）
@@ -258,19 +258,19 @@ npx ampx sandbox
 
 #### sandbox環境で環境変数が反映されない問題
 
-**症状**: CloudFormationには環境変数（例: `TAVILY_API_KEY`）が正しく設定されているのに、コンテナ内では空文字になる
+CloudFormationには環境変数（例: `TAVILY_API_KEY`）が正しく設定されているのに、コンテナ内では空文字になることがある。
 
-**デバッグ方法**: コンテナ内の環境変数を確認するコードを追加
+確認するには、コンテナ内の環境変数を出力するデバッグコードを一時的に追加する。
 ```python
 # 一時的なデバッグコード
 debug_info = f"[DEBUG] TAVILY_API_KEY in env: {'TAVILY_API_KEY' in os.environ}, value: {os.environ.get('TAVILY_API_KEY', 'NOT_SET')[:15] if os.environ.get('TAVILY_API_KEY') else 'EMPTY'}"
 ```
 
-**原因**: AgentCore Hotswapは**環境変数の変更を反映しない**。最初のデプロイ時に空だった値がそのまま使われる。
+原因は、AgentCore Hotswapが環境変数の変更を反映しない点にある。最初のデプロイ時に空だった値がそのまま使われ続ける。
 
-**解決策**: sandboxを完全に削除して再起動（上記と同じ）
+上記と同じく、sandboxを完全に削除して再起動すれば解決する。
 
-**注意**: `.env`ファイルと`dotenv/config`が正しく設定されていても、sandbox起動前に環境変数をエクスポートしていないと最初のデプロイで空になる可能性がある。
+なお、`.env` ファイルと `dotenv/config` が正しく設定されていても、sandbox起動前に環境変数をエクスポートしていないと最初のデプロイで空になる可能性がある。
 
 ```bash
 # 確実な方法: 環境変数を明示的にエクスポートしてからsandbox起動
@@ -279,14 +279,14 @@ export TAVILY_API_KEY=$(grep TAVILY_API_KEY .env | cut -d= -f2) && npx ampx sand
 
 #### AgentCore Runtime重複エラー
 
-**症状**:
+次のようなエラーが発生する。
 ```
 Resource of type 'AWS::BedrockAgentCore::Runtime' with identifier 'marp_agent_dev' already exists.
 ```
 
-**原因**: 前回のsandboxで作成されたAgentCore Runtimeが削除されずに残っている
+前回のsandboxで作成されたAgentCore Runtimeが削除されずに残っていることが原因だ。
 
-**解決策**: CLIでRuntimeを削除してからsandbox再起動
+CLIで該当するRuntimeを削除してから、sandboxを再起動する。
 
 ```bash
 # 1. Runtime一覧を確認
@@ -305,15 +305,15 @@ aws bedrock-agentcore-control list-agent-runtimes --region us-east-1 \
 npx ampx sandbox
 ```
 
-**代替策**: 別の識別子でsandbox起動
+代替策として、別の識別子を指定してsandboxを起動する方法もある。
 ```bash
 npx ampx sandbox --identifier kimi
 ```
-→ `marp_agent_kimi` として新規作成される
+これにより `marp_agent_kimi` として新規作成される。
 
 #### Amplify で Hotswap を先行利用する方法（Workaround）
 
-Amplify の公式アップデートを待たずに試す場合、`package.json` の `overrides` を使用：
+Amplify の公式アップデートを待たずに試す場合は、`package.json` の `overrides` を使う。
 
 ```json
 {
@@ -329,13 +329,13 @@ Amplify の公式アップデートを待たずに試す場合、`package.json` 
 | `@aws-cdk/toolkit-lib` | `1.14.0` | AgentCore Hotswap 対応版 |
 | `@smithy/core` | `^3.21.0` | AWS SDK のリグレッションバグ対応 |
 
-**注意**: 正攻法ではないのでお試し用途。Amplify の公式アップデートが来たら overrides を削除する。現行本番は CDKD なので、この Workaround は `legacy/amplify` 向け。
+正攻法ではないのでお試し用途にとどめ、Amplify の公式アップデートが来たら overrides を削除する。現行本番は CDKD なので、この Workaround は `legacy/amplify` 向けだ。
 
 参考: [go-to-k/amplify-agentcore-cdk](https://github.com/go-to-k/amplify-agentcore-cdk)
 
 #### 本番環境（Amplify Console・旧）
-- Docker build 未サポートのため工夫が必要だった
-- 現行本番は CDKD がコンテナイメージをビルドする。Amplify Console は使わない
+- Docker build が未サポートのため工夫が必要だった
+- 現行本番は CDKD がコンテナイメージをビルドしており、Amplify Console は使わない
 
 ---
 
@@ -343,7 +343,7 @@ Amplify の公式アップデートを待たずに試す場合、`package.json` 
 
 ### 概要
 
-sandbox環境ではローカルでDockerビルドできるが、Amplify Console 時代の本番では CodeBuild でビルドする必要があった。`deploy-time-build` はそのときの手段。現行本番は CDKD がイメージをビルドする。
+sandbox環境ではローカルでDockerビルドできるが、Amplify Console 時代の本番では CodeBuild でビルドする必要があった。`deploy-time-build` はそのときの手段だった。現行本番は CDKD がイメージをビルドする。
 
 ### 環境分岐
 
@@ -363,14 +363,14 @@ const artifact = isSandbox
 
 ### ⚠️ コンテナイメージのタグ指定に関する重要な注意
 
-**`tag: 'latest'` を指定すると、コード変更時にAgentCoreランタイムが更新されない問題が発生する。**
+**`tag: 'latest'` を指定すると、コード変更時にAgentCoreランタイムが更新されない。**
 
 #### 問題の仕組み
 
-1. コードをプッシュ → ECRに新イメージがプッシュ（タグ: `latest`）
-2. CDKがCloudFormationテンプレートを生成
-3. CloudFormation: 「タグは同じ `latest` だから変更なし」と判断
-4. **AgentCoreランタイムが更新されない**
+1. コードをプッシュすると、ECRに新しいイメージが `latest` タグでプッシュされる
+2. CDKがCloudFormationテンプレートを生成する
+3. CloudFormationが「タグは同じ `latest` だから変更なし」と判断する
+4. AgentCoreランタイムが更新されない
 
 #### NG: 固定タグを使用
 
@@ -411,7 +411,7 @@ agentRuntimeArtifact = agentcore.AgentRuntimeArtifact.fromEcrRepository(
 | 項目 | `tag: 'latest'` | タグ省略（推奨） |
 |------|-----------------|-----------------|
 | デプロイ時の更新 | ❌ 反映されないことがある | ✅ 常に反映される |
-| ECRイメージ数 | 1つのみ | 蓄積（要Lifecycle Policy） |
+| ECRイメージ数 | 1つのみ | 蓄積（Lifecycle Policyが必要） |
 | ロールバック | ❌ 不可 | ✅ 可能 |
 
 ### 参考

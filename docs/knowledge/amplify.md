@@ -1,12 +1,12 @@
 # Amplify Gen2・Cognito認証
 
-> **現行の本番手順ではない。** 公開アプリは CDK / CDKD（`infra/`）で動いている。Git push では AWS は変わらない。Amplify Gen2 の自己ホストは [`legacy/amplify`](https://github.com/minorun365/marp-agent/tree/legacy/amplify)。この文書は Gen2 時代に得た Cognito とビルドの知見。
+> **現行の本番手順ではない。** 公開アプリは CDK / CDKD（`infra/`）で動いている。Git push では AWS は変わらない。Amplify Gen2 の自己ホストは [`legacy/amplify`](https://github.com/minorun365/marp-agent/tree/legacy/amplify) にある。この文書では、Gen2 時代に得た Cognito とビルドの知見をまとめている。
 
 ## Cognito Pre Sign-up Trigger
 
 ### メールドメイン制限
 
-特定のメールドメインのみアカウント登録を許可する：
+特定のメールドメインからのアカウント登録だけを許可する。
 
 ```typescript
 // amplify/auth/pre-sign-up/handler.ts
@@ -47,7 +47,7 @@ export const auth = defineAuth({
 });
 ```
 
-**必要な依存**:
+次の依存パッケージが必要になる。
 ```bash
 npm install --save-dev @types/aws-lambda
 ```
@@ -56,11 +56,11 @@ npm install --save-dev @types/aws-lambda
 
 ## Cognito User Migration Trigger
 
-別の Cognito User Pool から既存ユーザーを段階的に移す場合は、Cognito の User Migration Trigger を使う。旧 User Pool は残したまま、新環境で再ログインしたユーザーだけを新 User Pool に作成できるため、全ユーザーの一括移行やパスワード再設定を避けられる。
+別の Cognito User Pool から既存ユーザーを段階的に移す場合は、Cognito の User Migration Trigger を使う。旧 User Pool を残したまま、新環境で再ログインしたユーザーだけを新 User Pool に作成できるため、全ユーザーの一括移行やパスワード再設定を避けられる。
 
 ### 有効化条件
 
-このリポジトリでは、次の環境変数がすべて設定されている場合のみ User Migration Trigger を作成する。
+このリポジトリでは、次の環境変数がすべて設定されている場合にだけ User Migration Trigger を作成する。
 
 | 環境変数 | 用途 |
 |----------|------|
@@ -72,13 +72,13 @@ npm install --save-dev @types/aws-lambda
 
 ### 認証フロー
 
-1. 新環境の Cognito でメールアドレスとパスワードによるログインを試行する
+1. 新環境の Cognito でメールアドレスとパスワードによるログインを試みる
 2. 新 User Pool にユーザーが存在しない場合、User Migration Trigger が起動する
 3. Lambda が `OLD_ACCOUNT_ROLE_ARN` を AssumeRole して移行元 Cognito に問い合わせる
 4. `ADMIN_USER_PASSWORD_AUTH` で旧パスワードを検証する
 5. 認証できた場合のみ、メールアドレスと `email_verified` を新 User Pool に登録する
 
-フロントエンドは、移行期間だけ `VITE_USE_USER_PASSWORD_AUTH=true` にして `USER_PASSWORD_AUTH` を使う。これにより、Cognito が User Migration Trigger にパスワードを渡せる。
+フロントエンドは、移行期間だけ `VITE_USE_USER_PASSWORD_AUTH=true` を設定して `USER_PASSWORD_AUTH` を使う。こうしておくと、Cognito が User Migration Trigger にパスワードを渡せる。
 
 ### IAM と旧 User Pool 側の条件
 
@@ -89,8 +89,8 @@ npm install --save-dev @types/aws-lambda
 
 ### 注意点
 
-- User Migration Trigger は初回ログイン時の移行なので、ログインしないユーザーは新 User Pool に作成されない
-- `ForgotPassword` 起点でもユーザー属性を移せるが、パスワード再設定の体験は Cognito の標準フローに従う
+- User Migration Trigger は初回ログイン時に移行する仕組みのため、ログインしないユーザーは新 User Pool に作成されない
+- `ForgotPassword` 起点でもユーザー属性を移せるが、パスワード再設定の手順は Cognito の標準フローに従う
 - 移行が完了したと判断するまでは、旧 User Pool と AssumeRole 用 IAM Role を残しておく
 - 公開ドキュメントには実際の User Pool ID、App Client ID、AWS Account ID、Role ARN を書かない
 
@@ -98,7 +98,7 @@ npm install --save-dev @types/aws-lambda
 
 ## Amplify UI Authenticatorのカスタマイズ
 
-Cognito認証画面のヘッダー/フッターをカスタマイズして、アプリ名やメールアドレスの利用目的を表示できる。
+Cognito認証画面のヘッダーとフッターをカスタマイズして、アプリ名やメールアドレスの利用目的を表示できる。
 
 ```tsx
 const authComponents = {
@@ -128,7 +128,7 @@ const authComponents = {
 </Authenticator>
 ```
 
-**用途**:
+主な用途は次のとおり。
 - ヘッダー: アプリ名、利用ガイド
 - フッター: プライバシーポリシー、免責事項
 
@@ -136,7 +136,7 @@ const authComponents = {
 
 ## Amplify UI 配色のカスタマイズ（CSS方式）
 
-`createTheme`/`ThemeProvider`ではグラデーションが使えないため、CSSで直接スタイリングするのが確実。
+`createTheme`/`ThemeProvider` ではグラデーションが使えないため、CSS で直接スタイリングするほうが確実。
 
 ```css
 /* src/index.css */
@@ -174,10 +174,10 @@ const authComponents = {
 }
 ```
 
-**方針**:
-- `createTheme`ではなくCSS直接指定（グラデーション対応のため）
-- `[data-amplify-authenticator]`セレクタで認証画面のみに適用
-- アプリ本体と同じ配色（`#1a3a6e` → `#5ba4d9`）を使用
+方針は次のとおり。
+- グラデーションに対応するため、`createTheme` ではなく CSS で直接指定する
+- `[data-amplify-authenticator]` セレクタを使い、認証画面だけに適用する
+- アプリ本体と同じ配色（`#1a3a6e` → `#5ba4d9`）を使う
 
 ---
 
@@ -185,7 +185,7 @@ const authComponents = {
 
 ### 概要
 
-ドキュメントのみの変更でフロントエンドのビルド・デプロイを避けるための設定。
+ドキュメントだけを変更したときに、フロントエンドのビルドやデプロイを避けるための設定。
 
 ### 設定済み環境変数
 
@@ -195,18 +195,18 @@ const authComponents = {
 
 ### 動作
 
-- `src/` や `amplify/` に変更がない場合、フロントエンドビルドがスキップされる
-- `docs/` のみの変更はスキップ対象
+- `src/` や `amplify/` に変更がない場合、フロントエンドのビルドがスキップされる
+- `docs/` のみの変更はスキップ対象になる
 
 ### 手動スキップ
 
-コミットメッセージに `[skip-cd]` を追加することでも可能：
+コミットメッセージに `[skip-cd]` を入れても手動でスキップできる。
 
 ```bash
 git commit -m "ドキュメント更新 [skip-cd]"
 ```
 
-**注意**: `[skip ci]` や `[ci skip]` は Amplify では無効。`[skip-cd]` のみ。
+`[skip ci]` や `[ci skip]` は Amplify では無効になる。使えるのは `[skip-cd]` だけ。
 
 ### 設定コマンド（参考）
 
@@ -231,7 +231,7 @@ backend.addOutput({
 });
 ```
 
-フロントエンドでアクセス:
+フロントエンド側からは次のように参照する。
 ```typescript
 import outputs from '../amplify_outputs.json';
 const endpointArn = outputs.custom?.agentEndpointArn;
@@ -241,17 +241,17 @@ const endpointArn = outputs.custom?.agentEndpointArn;
 
 ## AWS Amplify 環境変数の更新
 
-**重要**: AWS CLI で Amplify のブランチ環境変数を更新する際、`--environment-variables` パラメータは**上書き**であり**マージではない**。
+AWS CLI で Amplify のブランチ環境変数を更新するとき、`--environment-variables` パラメータはマージではなく上書きになる点に注意する。
 
 ### 正しい手順
 
-1. **既存の環境変数を取得**
+1. 既存の環境変数を取得する
    ```bash
    aws amplify get-branch --app-id {appId} --branch-name {branch} --region {region} \
      --query 'branch.environmentVariables' --output json
    ```
 
-2. **既存 + 新規をすべて指定して更新**
+2. 既存と新規の環境変数をすべて指定して更新する
    ```bash
    aws amplify update-branch --app-id {appId} --branch-name {branch} --region {region} \
      --environment-variables KEY1=value1,KEY2=value2,NEW_KEY=new_value
@@ -266,15 +266,15 @@ aws amplify update-branch --environment-variables NEW_KEY=value
 
 ### 補足
 
-- **アプリレベルの環境変数**（`aws amplify get-app`）はブランチ更新で消えない
-- **ブランチレベルの環境変数**（`aws amplify get-branch`）は上書きされる
+- アプリレベルの環境変数（`aws amplify get-app`）は、ブランチの更新では消えない
+- ブランチレベルの環境変数（`aws amplify get-branch`）は上書きされる
 
 ### 独自ドメイン切り替え時のハマりどころ
 
 共有用 CloudFront の独自ドメインを branch や AWS アカウント間で切り替えるときは、環境変数の更新だけでは足りない。
 
 1. `aws amplify get-branch` で対象 branch の `SHARED_SLIDES_PUBLIC_DOMAIN` / `SHARED_SLIDES_CERTIFICATE_ARN` を確認する
-2. `customOutputs.sharedSlidesPublicDomain` と `sharedSlidesDistributionDomain` を見て、デプロイ後に何が実際に反映されたか確認する
+2. `customOutputs.sharedSlidesPublicDomain` と `sharedSlidesDistributionDomain` を見て、デプロイ後に実際に何が反映されたかを確認する
 3. 同じ独自ドメインを持つ旧環境がある場合は、先にそちらの環境変数を外して再デプロイし、CloudFront の alternate domain name を解放する
 4. 移行先環境で `SHARED_SLIDES_PUBLIC_DOMAIN` と、移行先 AWS アカウントの `us-east-1` ACM 証明書 ARN を設定して再デプロイする
 5. Route53 の Alias を `customOutputs.sharedSlidesDistributionDomain` に切り替える
