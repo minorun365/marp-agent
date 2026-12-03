@@ -13,3 +13,7 @@ runtime-config.local.json
 docs
 tests
 agent
+tmp
+infra/bin
+infra/lib
+infra/scripts
