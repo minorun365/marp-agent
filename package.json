@@ -5,7 +5,7 @@
   "type": "module",
   "overrides": {
     "@aws-cdk/toolkit-lib": "1.14.0",
-    "@smithy/core": "3.32.0"
+    "@smithy/core": "^3.42.0"
   },
   "scripts": {
     "dev": "node infra/scripts/start-dev.mjs",
@@ -49,8 +49,8 @@
     "tailwindcss": "^4.1.18"
   },
   "devDependencies": {
+    "@cdkd/cli": "0.379.2",
     "@eslint/js": "^9.39.1",
-    "@go-to-k/cdkd": "0.283.20",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@types/aws-lambda": "^8.10.162",

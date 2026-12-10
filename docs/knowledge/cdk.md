@@ -319,7 +319,7 @@ Amplify の公式アップデートを待たずに試す場合は、`package.jso
 {
   "overrides": {
     "@aws-cdk/toolkit-lib": "1.14.0",
-    "@smithy/core": "^3.21.0"
+    "@smithy/core": "^3.42.0"
   }
 }
 ```
@@ -327,7 +327,7 @@ Amplify の公式アップデートを待たずに試す場合は、`package.jso
 | パッケージ | バージョン | 理由 |
 |-----------|-----------|------|
 | `@aws-cdk/toolkit-lib` | `1.14.0` | AgentCore Hotswap 対応版 |
-| `@smithy/core` | `^3.21.0` | AWS SDK のリグレッションバグ対応 |
+| `@smithy/core` | `^3.42.0` | cdkd（`@cdkd/cli`）が求める下限 |
 
 正攻法ではないのでお試し用途にとどめ、Amplify の公式アップデートが来たら overrides を削除する。現行本番は CDKD なので、この Workaround は `legacy/amplify` 向けだ。
 

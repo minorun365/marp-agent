@@ -131,7 +131,7 @@ PDF や PowerPoint の大きなファイルは、最終的に SSE の Base64 へ
 
 CDKD は AWS API を直接呼び、S3 に独自状態を保存するコミュニティ製品である。2026年8月13日時点の公式 README には、開発・テスト向けであり本番準備は未完了と記載されている。今回の本番利用では次を必須条件とする。
 
-1. `@go-to-k/cdkd` の正確なバージョンを `devDependencies` と lockfile に固定する。
+1. `@cdkd/cli` の正確なバージョンを `devDependencies` と lockfile に固定する。
 2. 専用アカウントでは最初に `cdkd bootstrap --region us-east-1` を実行し、バージョニング付きの状態バケットとアセット保管先を作る。
 3. 初回導入時と更新時に、対象リソースとプロパティが CDKD で対応済みか確認する。
 4. `synth`、対象スタックの `diff`、`deploy --dry-run` を通してからデプロイする。
