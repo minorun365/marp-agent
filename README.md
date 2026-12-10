@@ -12,11 +12,11 @@
 </p>
 
 
-## できること
+## 主な機能
 
 - 作りたい内容を伝えると、AIがMarp形式のスライドを作成します
 - テーマは4種類（beam / border / gradient / speee）から選べます
-- 生成しながら文字のはみ出しをチェックし、あふれたスライドを自動で作り直します
+- 生成しながら文字のはみ出しを確認し、あふれたスライドを自動で作り直します
 - PDF・PPTX・編集可能なPPTXで書き出せます
 - 共有URLを発行して、スライドをそのまま人に見せられます
 - 必要に応じてWeb検索し、内容を裏取りしたうえで書きます
@@ -43,7 +43,7 @@ Amplify Gen2 の自己ホスト手順は [`legacy/amplify`](https://github.com/m
 - Node.js 20.19以上（Vite 7 の要求バージョン）
 - 起動した状態の Docker Desktop
 - AWSアカウント（リージョンはバージニア北部 `us-east-1`）
-  - Bedrockプレイグラウンドから、利用するモデルのユースケース送信をしておく
+  - Bedrockプレイグラウンドから、利用するモデルのユースケース送信を済ませておく
 - 自分で管理しているドメイン（CloudFront の配信用）
 - Web検索機能に必要な [Tavily](https://tavily.com/) APIキー（無料）
 
@@ -55,7 +55,7 @@ cd marp-agent
 npm install
 ```
 
-### 2. CDK context を自分の環境に合わせる
+### 2. CDK context の設定
 
 `cdk.json` の `context` にある `appDomain` を、アプリを公開する自分のドメインに書き換えます。新規構築で必須なのはこの1つで、予算アラートやGoogleログインなどの任意項目は [デプロイの詳細](docs/deploy.md) にまとめています。
 
@@ -69,13 +69,13 @@ npm run infra:dry-run
 npm run infra:deploy
 ```
 
-`infra:diff` で、触っていないスタックが `No changes` のままか確認してから `infra:deploy` を実行してください。
+`infra:diff` を実行し、変更していないスタックが `No changes` のままか確認してから `infra:deploy` を実行してください。
 
 デプロイ後、レジストラ側のネームサーバーを作成されたホストゾーンに向けると、証明書が発行されます。詳しくは [デプロイの詳細](docs/deploy.md) を参照してください。
 
-### 4. APIキーを入れる
+### 4. APIキーの登録
 
-シークレットの入れ物は `PawapoFoundation` が作るので、デプロイ後に値を入れます。
+シークレット自体は `PawapoFoundation` スタックが作るので、デプロイ後に値だけを登録します。
 
 ```bash
 aws secretsmanager put-secret-value --secret-id pawapo/tavily-api-keys --secret-string 'tvly-xxxxx,tvly-yyyyy'
@@ -83,7 +83,7 @@ aws secretsmanager put-secret-value --secret-id pawapo/tavily-api-keys --secret-
 
 カンマ区切りで複数のキーを指定すると、レートリミット時に自動でフォールバックします。
 
-Googleログインを使う場合は、クライアントシークレットも入れます。
+Googleログインを使う場合は、クライアントシークレットも登録します。
 
 ```bash
 aws secretsmanager put-secret-value --secret-id pawapo/google-oauth-client-secret --secret-string 'GOCSPX-xxxxx'
@@ -98,7 +98,7 @@ npm run dev        # Cognito と AgentCore ローカル
 npm run dev:full   # CloudFront 相当の配信経路まで含めた確認
 ```
 
-ローカルのエージェントは、環境変数の `TAVILY_API_KEYS` があればそちらを優先して使います。プロジェクトルートに `.env` を置いてください。
+ローカルのエージェントは環境変数の `TAVILY_API_KEYS` があればそちらを優先して使います。プロジェクトルートに `.env` を置いてください。
 
 ```
 TAVILY_API_KEYS=tvly-xxxxx,tvly-yyyyy
