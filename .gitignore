@@ -1,0 +1,61 @@
+# ログファイル
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# エディタ設定
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Amplify
+.amplify
+amplify_outputs*
+amplifyconfiguration*
+
+# CSSテーマ（ビルド時にsrc/themes/からコピー）
+amplify/agent/runtime/*.css
+
+# Python
+.venv
+__pycache__
+*.pyc
+uv.lock
+.pytest_cache
+
+# 環境変数
+.env
+.env.local
+.env.*.local
+
+# Private operations (deployment accounts and local AWS profile mappings)
+.agents/skills/check-app-stats/
+.agents/skills/check-deploy-status/
+.agents/skills/start-dev/
+.agents/skills/deploy-prod/
+.claude/skills/check-app-stats/
+.claude/skills/check-deploy-status/
+.claude/skills/start-dev/
+.claude/skills/deploy-prod/
+
+# テストスクリーンショット
+tests/screenshots/*
+!tests/screenshots/.gitkeep
+
+# Playwright MCP一時ファイル
+.playwright-mcp/

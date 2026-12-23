@@ -1,0 +1,61 @@
+{
+  "name": "marp-agent",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "overrides": {
+    "@aws-cdk/toolkit-lib": "1.14.0",
+    "@smithy/core": "3.24.6"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview",
+    "copy-themes": "cp src/themes/*.css amplify/agent/runtime/",
+    "test": "vitest run",
+    "sandbox": "npm run copy-themes && BRANCH=$(git branch --show-current | tr '/' '-') && npx ampx sandbox --identifier \"sb-${BRANCH}\""
+  },
+  "dependencies": {
+    "@aws-amplify/ui-react": "^6.13.2",
+    "@aws-cdk/aws-bedrock-agentcore-alpha": "^2.236.0-alpha.0",
+    "@aws-sdk/client-cognito-identity-provider": "^3.1063.0",
+    "@aws-sdk/client-sts": "^3.1063.0",
+    "@marp-team/marp-core": "^4.2.0",
+    "@marp-team/marpit-svg-polyfill": "^2.1.0",
+    "@tailwindcss/typography": "^0.5.19",
+    "@tailwindcss/vite": "^4.1.18",
+    "aws-amplify": "^6.16.0",
+    "deploy-time-build": "^0.4.6",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-markdown": "^10.1.0",
+    "tailwindcss": "^4.1.18"
+  },
+  "devDependencies": {
+    "@aws-amplify/backend": "^1.20.0",
+    "@aws-amplify/backend-cli": "^1.8.2",
+    "@eslint/js": "^9.39.1",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/aws-lambda": "^8.10.162",
+    "@types/node": "^24.10.9",
+    "@types/react": "^19.2.5",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.1",
+    "aws-cdk-lib": "^2.234.1",
+    "constructs": "^10.4.5",
+    "dotenv": "^17.2.3",
+    "esbuild": "^0.27.2",
+    "eslint": "^9.39.1",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-react-refresh": "^0.4.24",
+    "globals": "^16.5.0",
+    "jsdom": "^27.4.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.4",
+    "vite": "^7.3.2",
+    "vitest": "^4.0.18"
+  }
+}

@@ -1,0 +1,6 @@
+bedrock-agentcore
+strands-agents[openai,otel]>=1.47.0
+strands-agents-tools
+aws-opentelemetry-distro
+tavily-python
+pdfplumber
