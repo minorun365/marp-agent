@@ -1,0 +1,144 @@
+:root {
+  --auth-navy: #142f57;
+  --auth-navy-deep: #0c2344;
+  --auth-blue: #315f8e;
+  --auth-muted: #687483;
+  --auth-line: #dce3ea;
+  --auth-soft: #f4f7fa;
+  /* 横方向のグラデなので、上端の色は左から右へ動く。ステータスバーの地色
+     （index.css の --header-top）は単色なので、これだけだと右側で色が飛ぶ。
+     スマホ幅では下の @media で上端に単色→透明の層を重ねて継ぎ目を消している */
+  --auth-gradient: linear-gradient(to right, #1a3a6e, #5ba4d9);
+  --auth-button-gradient: linear-gradient(to right, #1a3a6e 0%, #5ba4d9 100%);
+}
+
+.auth-page {
+  display: grid;
+  grid-template-columns: minmax(340px, 44%) minmax(480px, 56%);
+  min-height: 100dvh;
+  color: #17202c;
+  background: #fff;
+}
+
+.auth-brand {
+  position: relative;
+  display: flex;
+  min-height: 100dvh;
+  overflow: hidden;
+  color: #fff;
+  background-image: var(--auth-gradient);
+}
+
+.auth-brand-inner {
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  max-width: 620px;
+  margin-left: auto;
+  padding: max(54px, var(--safe-top)) 58px max(54px, var(--safe-bottom));
+  flex-direction: column;
+}
+
+.auth-copy { margin: auto 0; padding: 72px 0 96px; }
+.auth-copy h1 { margin: 0; font-size: clamp(38px, 4vw, 62px); font-weight: 720; letter-spacing: -.045em; line-height: 1.18; }
+.auth-by { display: block; margin-top: 14px; color: rgb(255 255 255 / 82%); font-size: clamp(16px, 1.4vw, 21px); font-weight: 500; letter-spacing: 0; }
+.auth-powered { color: rgb(255 255 255 / 78%); font-size: 11px; font-weight: 600; letter-spacing: .04em; }
+
+.auth-panel {
+  display: grid;
+  min-height: 100dvh;
+  padding: max(42px, var(--safe-top)) 40px max(42px, var(--safe-bottom));
+  place-items: center;
+  background: #fff;
+}
+
+.auth-shell { width: min(100%, 410px); }
+.auth-shell h2 { margin: 0; color: var(--auth-navy-deep); font-size: clamp(28px, 3vw, 35px); font-weight: 720; letter-spacing: -.035em; line-height: 1.28; }
+.auth-eyebrow { margin: 0 0 10px; color: var(--auth-blue); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.auth-lead { margin: 12px 0 28px; color: var(--auth-muted); font-size: 14px; line-height: 1.75; }
+.auth-lead strong { display: block; margin-top: 5px; color: #17202c; }
+
+.auth-action {
+  display: flex;
+  width: 100%;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 660;
+  transition: transform .16s ease, opacity .16s ease, border-color .16s ease;
+}
+.auth-action:hover { transform: translateY(-1px); }
+.auth-action:disabled { cursor: wait; opacity: .58; transform: none; }
+.auth-action:focus-visible, .auth-text-button:focus-visible { outline: 3px solid rgb(49 95 142 / 23%); outline-offset: 2px; }
+.auth-primary { color: #fff; background: var(--auth-button-gradient); box-shadow: 0 7px 20px rgb(20 47 87 / 16%); }
+.auth-secondary { border-color: var(--auth-line); color: #17202c; background: #fff; }
+.auth-secondary:hover { border-color: #bac8d6; background: #fbfcfd; }
+.auth-spaced { margin-top: 11px; }
+.google-mark { color: #4285f4; font-size: 17px; font-weight: 800; }
+.auth-passkey-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+
+.auth-divider { display: grid; grid-template-columns: 1fr auto 1fr; gap: 13px; align-items: center; margin: 22px 0; color: #8b95a1; font-size: 11px; }
+.auth-divider::before, .auth-divider::after { height: 1px; background: var(--auth-line); content: ''; }
+.auth-field { display: grid; gap: 8px; margin-bottom: 14px; color: #344253; font-size: 12px; font-weight: 650; }
+.auth-field input { width: 100%; height: 50px; padding: 0 14px; border: 1px solid var(--auth-line); border-radius: 10px; outline: none; color: #17202c; background: #fff; }
+.auth-field input:focus { border-color: var(--auth-blue); box-shadow: 0 0 0 3px rgb(49 95 142 / 11%); }
+.auth-field input::placeholder { color: #a0a9b3; }
+.auth-field input.auth-code { height: 58px; font-size: 24px; font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: .35em; text-align: center; }
+
+.auth-back { margin: 0 0 24px; padding: 4px 0; border: 0; color: var(--auth-muted); background: transparent; cursor: pointer; font-size: 12px; }
+.auth-email-summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 22px; padding: 12px 14px; border: 1px solid var(--auth-line); border-radius: 10px; background: var(--auth-soft); font-size: 12px; font-weight: 650; }
+.auth-email-summary button, .auth-text-button { padding: 3px 2px; border: 0; color: var(--auth-navy); background: transparent; cursor: pointer; font-size: 11px; font-weight: 680; text-decoration: underline; text-underline-offset: 3px; }
+.auth-center { display: block; margin: 14px auto 0; }
+.auth-new-user { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--auth-line); color: var(--auth-muted); font-size: 12px; text-align: center; }
+.auth-privacy { margin: 24px 0 0; color: #8b95a1; font-size: 10.5px; line-height: 1.7; text-align: center; }
+.auth-tagline { margin: 0 0 22px; color: var(--auth-navy-deep); font-size: 15px; font-weight: 660; line-height: 1.6; text-align: center; }
+.auth-error { margin: 16px 0 0; padding: 11px 13px; border-left: 3px solid #b24b4b; color: #8a3333; background: #fff5f5; font-size: 12px; line-height: 1.6; }
+.auth-offer-icon { display: grid; width: 54px; height: 54px; margin-bottom: 22px; border-radius: 17px; place-items: center; color: #fff; background: var(--auth-button-gradient); box-shadow: 0 10px 26px rgb(20 47 87 / 18%); }
+.auth-offer-icon .auth-passkey-icon { width: 28px; height: 28px; }
+
+@media (max-width: 840px) {
+  /* ログイン後（App.tsx の h-[100dvh] flex flex-col）と同じ固定レイアウト。
+     ページ自体はスクロールさせず、フォーム面だけを内側でスクロールさせる。
+     背景がスクロールで動かないので、上端のヒーローが常に画面の縁と地続きになる。 */
+  .auth-page { display: flex; height: 100dvh; min-height: 0; overflow: hidden; flex-direction: column; }
+  /* ログイン後のヘッダー（index.css の .app-header）と同じ2層構成。下層が本来の
+     グラデで、上層に「ステータスバーと同じ単色→透明」の短い縦グラデを重ねる。
+     ブラウザが単色で塗るステータスバー帯と上端の色を揃え、境目の横線を消す */
+  .auth-brand {
+    min-height: 182px;
+    flex: none;
+    background-image:
+      linear-gradient(to bottom, var(--header-top) 0, rgba(22, 48, 95, 0) calc(var(--safe-top) + 30px)),
+      var(--auth-gradient);
+  }
+  .auth-brand-inner { min-height: 182px; padding: max(25px, calc(var(--safe-top) + 4px)) max(22px, var(--safe-right)) 26px max(22px, var(--safe-left)); }
+  .auth-copy { margin: auto 0 0; padding: 30px 0 0; }
+  .auth-copy h1 { max-width: 320px; font-size: 34px; line-height: 1.15; }
+  .auth-by { margin-top: 8px; font-size: 14px; }
+  .auth-powered { display: none; }
+  .auth-panel { display: flex; min-height: 0; flex: 1; padding: 26px max(22px, var(--safe-right)) max(28px, calc(18px + var(--safe-bottom))) max(22px, var(--safe-left)); overflow-y: auto; }
+  /* margin:auto で上下中央に置く。place-items:center と違い、中身が画面より
+     大きいときも上端が切れずにスクロールできる */
+  .auth-shell { max-width: 430px; margin: auto; }
+  .auth-shell h2 { font-size: 27px; }
+  /* 最初の画面の新規登録リンクをブラウザのアドレスバーより上に収める。 */
+  .auth-lead { margin-bottom: 18px; }
+  .auth-divider { margin: 16px 0; }
+  .auth-new-user { margin-top: 14px; padding-top: 13px; }
+  .auth-page:not([data-auth-state='initial']) .auth-brand { display: none; }
+}
+
+@media (max-width: 380px) {
+  .auth-brand, .auth-brand-inner { min-height: 166px; }
+  .auth-copy h1 { font-size: 30px; }
+  .auth-panel { padding-top: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-action { transition: none; }
+}
